@@ -9,3 +9,6 @@ dados/
 
 # derivados do parser (8 MB) - regenerar com `python src/02_parser.py`
 saidas/*.parquet
+
+# derivados da etapa 2
+saidas/features.parquet
