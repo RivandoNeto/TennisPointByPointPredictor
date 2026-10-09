@@ -1,0 +1,60 @@
+\chapter{Resultados}
+\label{cap:resultados}
+
+% PROVISÓRIO: números do conjunto de validação (2024), gerados por
+% src/07_logistica.py. O capítulo final traz o teste, usado uma única vez na
+% etapa 4. Substituir/complementar esta seção quando isso acontecer.
+
+\section{Comparação na validação}
+\label{sec:res_validacao}
+
+A \autoref{tab:validacao} resume os modelos na partida inteira, no conjunto de
+validação. A regressão logística começando em 50\% reduziu o \textit{Brier score}
+em 4,9\% em relação ao Markov (intervalo de 95\% entre 3,2\% e 6,8\%), no limite
+do critério de 5\% da H1. Boa parte desse ganho, porém, vem de recalibrar o Markov:
+contra o Markov recalibrado, a redução cai para 2,5\% (entre 1,1\% e 4,0\%). O
+Markov com sacadores iguais fica cauteloso demais, e a regressão corrige isso
+multiplicando o logit dele por cerca de 1,4.
+
+\begin{table}[htb]
+  \centering
+  \caption{Modelos na partida inteira, conjunto de validação}
+  \label{tab:validacao}
+  \begin{tabular}{lrrr}
+    \toprule
+    Modelo & Brier & Log-loss & Acurácia \\
+    \midrule
+    Sempre 50\%              & 0,2500 & 0,6931 & 50,0\% \\
+    Elo constante            & 0,1961 & 0,5720 & 68,8\% \\
+    Markov (só placar)       & 0,1553 & 0,4731 & 78,1\% \\
+    Markov recalibrado       & 0,1515 & 0,4609 & 78,1\% \\
+    Regressão logística 50/50 & 0,1476 & 0,4510 & 78,5\% \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize Fonte: elaborada pelo autor.
+\end{table}
+
+A \autoref{fig:brier_decil} mostra como o erro evolui ao longo da partida. No
+primeiro décimo, nenhum modelo que começa em 50\% tem o que usar, e a regressão
+fica igual ao Markov. A diferença aparece a partir do segundo décimo e se mantém
+entre 5\% e 8\% do meio para o fim da partida. O Elo, que sabe quem está jogando,
+é melhor no começo; a regressão passa a superá-lo entre 30\% e 40\% da partida, e
+o Markov só um décimo depois.
+
+\begin{figure}[htb]
+  \centering
+  \caption{\textit{Brier score} por décimo da partida, conjunto de validação}
+  \label{fig:brier_decil}
+  \includegraphics[width=0.9\textwidth]{etapa3_brier_por_decil.pdf}
+  \par\smallskip\footnotesize Fonte: elaborada pelo autor.
+\end{figure}
+
+Entre as variáveis do jogo, as que mais pesam são as de saque, sobretudo a fração
+de pontos vencidos no saque por cada jogador. As de fadiga e ritmo (tamanho do
+rali e ralis longos) ficaram com peso nulo, e isso é consequência do desenho:
+elas são iguais para os dois jogadores, e num modelo linear que trata os jogadores
+de forma simétrica uma variável assim não tem como favorecer nenhum dos lados.
+Elas só podem atuar em interação com o placar, por exemplo deixando o modelo mais
+ou menos confiante. Esse ponto fica para a etapa seguinte, com o
+\textit{gradient boosting}, que capta interações sem que elas precisem ser
+definidas à mão.

@@ -1,0 +1,238 @@
+\chapter{Materiais e métodos}
+\label{cap:metodologia}
+
+Este capítulo descreve as bases de dados, a construção das variáveis, os modelos
+e a forma de avaliação. Todo o processamento foi feito em Python, com
+\textit{pandas} e \textit{scikit-learn} \cite{pedregosa2011}, em um computador
+pessoal. O código, os testes automatizados e os relatórios de cada etapa estão
+versionados em um repositório Git.
+
+\section{Bases de dados}
+\label{sec:bases}
+
+\subsection{Match Charting Project}
+
+A base principal é o Match Charting Project (MCP) \cite{sackmann_mcp}, mantido por
+Jeff Sackmann. Nela, voluntários assistem às partidas e anotam cada ponto em uma
+notação própria, que registra o saque, a sequência de golpes, a direção e a
+profundidade da bola e a forma como o ponto terminou. O recorte usado é o
+circuito masculino de janeiro de 2020 a maio de 2026: 3.337 partidas e 547.478
+pontos no arquivo bruto.
+
+Antes de qualquer limpeza, foi feito um diagnóstico só para medir os problemas da
+base. Ela se mostrou mais limpa do que o esperado. Uma única partida foi
+descartada, porque a linha dela no arquivo de metadados tinha 13 campos em vez de
+15, o que deslocava as colunas. Restaram 3.336 partidas e 547.009 pontos. O
+arquivo de pontos também não vem ordenado pelo número do ponto, então toda
+leitura passa por uma ordenação explícita dentro de cada partida.
+
+O achado mais importante desta fase foi sobre o placar. A coluna de pontos do
+game é anotada na ótica de quem saca, e não do jogador 1. Lida como se fosse do
+jogador 1, o placar divergia do vencedor do ponto em 41,82\% dos casos; com a
+correção, a divergência caiu para 0,02\%. É um erro que não interrompe nenhum
+processamento, mas comprometeria todas as variáveis derivadas do placar.
+
+Duas limitações da base ficam registradas. A primeira é o ruído da anotação
+manual. Apenas uma partida aparece anotada duas vezes de forma independente
+(Hurkacz x Kyrgios, Masters do Canadá de 2022, 204 pontos). Entre as duas versões,
+o vencedor do ponto coincide em 99,51\% dos casos e o placar em 100\%; o que muda
+é o nível de detalhe, já que uma das cópias registra a profundidade da bola e a
+outra não. Isso é um bom indício para o que interessa ao trabalho, mas não é uma
+medida de ruído: para isso seria preciso uma dupla anotação controlada, que a base
+não oferece. A segunda é o viés de seleção. Dos 66 anotadores, cinco fizeram
+82,4\% das partidas, e são eles que escolhem quais partidas anotar. Além disso, o
+software do projeto calcula o placar a partir do vencedor de cada ponto, de modo
+que a concordância entre os dois prova a integridade estrutural da base, mas não
+a exatidão de cada anotação.
+
+Como conferência, as estatísticas extraídas pelo \textit{parser} foram comparadas
+com valores conhecidos do circuito profissional
+(\autoref{tab:sanidade}).
+
+\begin{table}[htb]
+  \centering
+  \caption{Estatísticas extraídas da base após a limpeza}
+  \label{tab:sanidade}
+  \begin{tabular}{lr}
+    \toprule
+    Medida & Valor \\
+    \midrule
+    Aces (\% dos pontos) & 8,35\% \\
+    Duplas faltas (\% dos pontos) & 3,38\% \\
+    Primeiro saque dentro & 63,11\% \\
+    Pontos vencidos pelo sacador & 64,29\% \\
+    Rali médio & 4,89 golpes \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize Fonte: elaborada pelo autor a partir do MCP.
+\end{table}
+
+\subsection{Resultados oficiais da ATP}
+
+Para o Elo, que precisa do histórico de resultados dos jogadores, foi usada a base
+\textit{tennis\_atp} \cite{sackmann_atp}, do mesmo autor. O repositório original
+saiu do ar em 2026; os arquivos vêm de uma cópia completa publicada no Hugging
+Face \cite{aneeshers2026}, com a mesma licença e o crédito ao autor. A cópia vai
+até maio de 2026 e cobre todo o período do trabalho.
+
+Por não ser a fonte oficial, a cópia foi conferida antes do uso. Cada partida do
+MCP foi procurada nos resultados da ATP pelo par de jogadores e pela data do
+torneio. Foram encontradas 98,2\% delas; as restantes são de \textit{qualifying}
+de Grand Slam, torneios juvenis e exibições. Entre as encontradas sem
+ambiguidade, o vencedor registrado na ATP coincide com o do MCP em 100\% dos casos.
+
+\section{Rotulagem das partidas}
+\label{sec:rotulagem}
+
+O vencedor de cada partida é o vencedor do último ponto anotado, aceito apenas
+quando esse ponto era \textit{match point} de quem o venceu. A primeira versão da
+regra só conferia a contagem de sets, e o cruzamento com a ATP mostrou que isso
+deixava passar abandonos: em Dimitrov x Sinner, em Wimbledon 2025, Dimitrov
+vencia por dois sets a zero quando abandonou, e a partida tinha ficado como
+vitória dele. Partidas cujo último ponto não é \textit{match point} estão
+truncadas, por abandono ou anotação interrompida, e foram descartadas. Saíram 81
+partidas, e a base final tem 3.255 partidas e 535.697 pontos.
+
+Cada ponto vira uma linha, sempre na ótica do jogador 1, e o rótulo é 1 se ele
+venceu a partida. No MCP, o jogador 1 é sempre quem saca primeiro, o que é
+decidido por sorteio. Ele vence 51,37\% das partidas, com intervalo de confiança
+de 95\% entre 49,65\% e 53,08\%, o que não se distingue de 50\%. Assim, o rótulo
+não carrega vantagem de um jogador sobre o outro.
+
+\section{Variáveis}
+\label{sec:variaveis}
+
+Foram construídas 33 variáveis. As 19 primeiras descrevem o placar antes da
+disputa do ponto: sets, games e pontos de cada jogador e suas diferenças, quem
+saca, se o game é \textit{tiebreak}, situações de \textit{break point},
+\textit{set point} e \textit{match point}, o número do ponto e o formato da
+partida. As demais tentam capturar o que acontece no jogo:
+
+\begin{itemize}
+  \item \textbf{momentum}: fração dos últimos 20 pontos vencida pelo jogador 1;
+  \item \textbf{fadiga e ritmo}: tamanho médio do rali, fração de ralis com mais de
+        cinco golpes e erros na rede de cada jogador, nos últimos 30 pontos;
+  \item \textbf{saque}: primeiro saque dentro, aces, duplas faltas e pontos
+        vencidos no saque, acumulados na partida para cada jogador;
+  \item \textbf{pressão}: aproveitamento do jogador 1 nos pontos apertados
+        (\textit{break points}, \textit{tiebreak} e 40-40 em diante).
+\end{itemize}
+
+O cuidado principal foi impedir que uma variável enxergue o futuro. Toda média
+móvel ou acumulada é deslocada em um ponto dentro da partida, de forma que a
+variável do ponto $k$ resume apenas os pontos $1, \dots, k-1$. O estado do placar
+não é deslocado, porque já descreve a situação anterior ao ponto. Um teste
+automatizado verifica essa garantia em partidas reais da base: alterar o vencedor
+de um ponto não pode mudar nenhuma variável daquele ponto nem dos anteriores. Por
+causa do deslocamento, as variáveis de janela ficam vazias no primeiro ponto, e as
+de saque de um jogador só existem depois do primeiro game de saque dele.
+
+\section{Partição cronológica}
+\label{sec:particao}
+
+A divisão em treino, validação e teste segue a ordem do tempo, e todos os pontos
+de uma partida ficam no mesmo conjunto (\autoref{tab:particao}). O treino serve
+para ajustar os modelos, a validação para compará-los e escolher entre eles, e o
+teste é usado uma única vez, no fim, para avaliar a hipótese.
+
+\begin{table}[htb]
+  \centering
+  \caption{Partição cronológica da base}
+  \label{tab:particao}
+  \begin{tabular}{llrrr}
+    \toprule
+    Conjunto & Período & Partidas & Pontos & Jogador 1 venceu \\
+    \midrule
+    Treino    & jan/2020 a dez/2023 & 1.765 & 296.514 & 50,7\% \\
+    Validação & jan/2024 a dez/2024 &   746 & 117.911 & 52,8\% \\
+    Teste     & jan/2025 a mai/2026 &   744 & 121.272 & 51,6\% \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize Fonte: elaborada pelo autor.
+\end{table}
+
+\section{Modelos}
+\label{sec:modelos}
+
+A pergunta do trabalho é quanto se consegue prever começando de 50\%, sem saber
+quem está jogando, e como essa previsão melhora ao longo da partida. Três modelos
+respondem a partes diferentes dessa pergunta.
+
+\subsection{Modelo de Markov baseado no placar}
+
+O primeiro usa só o placar. Supõe-se que cada ponto é vencido pelo sacador com a
+mesma probabilidade $p$, qualquer que seja o sacador
+\cite{klaassen2003,barnett2005}. Com $q = 1 - p$, a chance de o sacador vencer
+um game a partir de 0-0 é
+\begin{equation}
+  G = p^4\left(1 + 4q + 10q^2\right) + 20\,p^3q^3\,\frac{p^2}{p^2 + q^2},
+\end{equation}
+em que o último termo corresponde a chegar ao 40-40 e vencer a partir dali. O
+mesmo raciocínio, aplicado de forma recursiva, leva do game ao \textit{tiebreak},
+ao set e à partida, e dá a chance exata de o jogador 1 vencer a partir de qualquer
+placar. O valor $p = 0{,}6424$ é a fração de pontos vencidos pelo sacador no
+treino. Como os dois jogadores têm o mesmo $p$, o modelo começa em exatamente
+50\% e só se move com o placar. O formato do set final segue o metadado do MCP
+(\textit{tiebreak} até 7 ou até 10, set sem \textit{tiebreak} e o formato do Next
+Gen Finals).
+
+\subsection{Elo}
+
+O segundo é o Elo, na versão usada por \citeonline{kovalchik2016}. Todo jogador
+começa com 1500 pontos, e a chance de $i$ vencer $j$ é
+\begin{equation}
+  P(i \text{ vence } j) = \frac{1}{1 + 10^{(R_j - R_i)/400}}.
+\end{equation}
+Depois de cada partida, o rating muda em $K (S - P)$, em que $S$ é 1 para vitória e
+0 para derrota e $K = 250/(n + 5)^{0{,}4}$ diminui com o número $n$ de partidas já
+disputadas pelo jogador. O histórico começa em 2010 e inclui circuito principal,
+\textit{qualifying} e \textit{challengers}; walkovers não contam. Para cada partida
+do MCP, usa-se o rating de imediatamente antes dela. O Elo sabe quem está jogando,
+então não começa em 50\%: no desenho deste trabalho ele não entra no modelo e serve
+como referência fixa ao longo da partida.
+
+\subsection{Regressão logística começando em 50\%}
+
+O terceiro é uma regressão logística sobre as 33 variáveis, que recebe também o
+logit do Markov como entrada. Assim, ela parte do que o placar já diz e a pergunta
+passa a ser se as variáveis do jogo acrescentam alguma coisa.
+
+Para que o modelo comece em 50\% sem saber quem joga, cada ponto do treino aparece
+duas vezes: na ótica do jogador 1 e espelhado, com os jogadores trocados e o
+rótulo invertido. Na previsão, usa-se a média
+\begin{equation}
+  \hat{p}(x) = \frac{m(x) + 1 - m(\tilde{x})}{2},
+\end{equation}
+em que $m$ é a regressão ajustada e $\tilde{x}$ é o ponto espelhado. Isso garante
+que $\hat{p}(x) + \hat{p}(\tilde{x}) = 1$: o modelo trata os dois jogadores da
+mesma forma. Os valores ausentes são preenchidos com a média do treino espelhado,
+que é simétrica e por isso não quebra essa propriedade.
+
+Para separar o ganho das variáveis do jogo do ganho de apenas ajustar a escala do
+Markov, também é avaliado um Markov recalibrado: a mesma regressão, mas tendo o
+logit do Markov como única entrada.
+
+\section{Avaliação}
+\label{sec:avaliacao}
+
+A métrica principal é o \textit{Brier score} \cite{brier1950}, a média de
+$(\hat{p} - y)^2$, em que $y$ é o resultado da partida; quanto menor, melhor.
+Também são apresentados o \textit{log-loss} e a acurácia, esta com um acerto
+contado quando a previsão acima de 50\% aponta o vencedor. Todas as métricas
+são calculadas por partida, com a média dos pontos dela, e depois resumidas com
+peso igual por partida, para que partidas longas não dominem o resultado.
+
+Para acompanhar a evolução ao longo do jogo, cada partida é dividida em dez
+partes pela fração de pontos já disputados, e as métricas são calculadas em cada
+uma. Como essa fração depende do total de pontos da partida, ela é usada só para
+agrupar os resultados e nunca como variável dos modelos. Os intervalos de
+confiança vêm de \textit{bootstrap} sobre as partidas, com 2.000 reamostras.
+
+A hipótese H1 é que o modelo com as variáveis do jogo começando em 50\% (o
+melhor na validação, entre a regressão logística e o \textit{gradient boosting})
+reduz o \textit{Brier score} em pelo menos 5\% em relação ao Markov baseado no placar, no
+conjunto de teste, considerando a partida inteira e peso igual por partida. O
+critério foi fixado antes de o teste ser usado. A comparação com o Markov
+recalibrado e as curvas por décimo da partida são apresentadas junto, como
+resultados secundários, para mostrar quanto do ganho vem só de recalibrar o
+Markov e em que momento do jogo ele aparece.

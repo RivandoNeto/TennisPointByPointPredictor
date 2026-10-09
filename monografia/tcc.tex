@@ -1,0 +1,73 @@
+% Monografia do TCC - compilar com `tectonic tcc.tex` (ou pdflatex + bibtex no Overleaf).
+% Escrita aos poucos: cada capítulo é preenchido quando a etapa correspondente fecha.
+\documentclass[12pt, oneside, a4paper, english, brazil]{abntex2}
+
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\fi
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{indentfirst}
+\usepackage[alf]{abntex2cite}
+
+\graphicspath{{../saidas/figuras/}}
+
+\titulo{Predição de resultados em tênis com modelagem ponto a ponto}
+\autor{Rivando Bezerra Cavalcanti Neto}
+\local{João Pessoa}
+\data{2026}
+\orientador{Prof. Dr. Leonardo Vidal Batista}
+\instituicao{%
+  Universidade Federal da Paraíba
+  \par
+  Centro de Informática
+  \par
+  Engenharia de Computação}
+\tipotrabalho{Trabalho de Conclusão de Curso}
+\preambulo{Trabalho de Conclusão de Curso apresentado ao curso de Engenharia de
+Computação do Centro de Informática da Universidade Federal da Paraíba, como
+requisito parcial para a obtenção do grau de Bacharel em Engenharia de Computação.}
+
+\makeatletter
+\hypersetup{pdftitle={\@title}, pdfauthor={\@author}, colorlinks=true,
+            linkcolor=black, citecolor=black, urlcolor=black}
+\makeatother
+
+\begin{document}
+\pretextual
+\imprimircapa
+\imprimirfolhaderosto
+
+% TODO (etapa 5): resumo e abstract, escritos por último.
+\begin{resumo}
+  A escrever no fim do trabalho.
+
+  \textbf{Palavras-chave}: tênis. predição. modelos probabilísticos. aprendizado de máquina.
+\end{resumo}
+
+\pdfbookmark[0]{\listfigurename}{lof}
+\listoffigures*
+\cleardoublepage
+\pdfbookmark[0]{\listtablename}{lot}
+\listoftables*
+\cleardoublepage
+\pdfbookmark[0]{\contentsname}{toc}
+\tableofcontents*
+\cleardoublepage
+
+\textual
+\input{capitulos/01_introducao}
+\input{capitulos/02_fundamentacao}
+\input{capitulos/03_metodologia}
+\input{capitulos/04_resultados}
+\input{capitulos/05_conclusao}
+
+\postextual
+\bibliography{referencias}
+\end{document}

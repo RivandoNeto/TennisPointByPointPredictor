@@ -1,0 +1,13 @@
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.brf
+*.idx
+*.ilg
+*.ind
+tcc.pdf
