@@ -5,6 +5,8 @@ __pycache__/
 # base bruta do Match Charting Project (54 MB) - baixar de
 # https://github.com/JeffSackmann/tennis_MatchChartingProject
 # SHA-256 das cópias usadas está em saidas/relatorio_qualidade_etapa1.md
+# + espelho do tennis_atp em dados/tennis-sackmann-archive/ (ver PROVENIENCIA.md)
+# backup das duas bases: release `dados-brutos-2026-10-05` deste repo
 dados/
 
 # derivados do parser (8 MB) - regenerar com `python src/02_parser.py`

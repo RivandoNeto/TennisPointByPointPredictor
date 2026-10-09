@@ -44,24 +44,24 @@ def por_partida(df, cols, janela=None):
     return r.groupby(df['match_id'], sort=False).shift(1)
 
 
-def rotula_partidas(pts, mat):
-    """Vencedor da partida pelo último ponto, aceito só se o placar de sets fechar.
+def rotula_partidas(pts, est):
+    """Vencedor da partida pelo último ponto, aceito só se esse ponto a encerrar.
 
-    Set1/Set2 são os sets ganhos *antes* do ponto. Numa partida que terminou
-    normalmente, o último ponto encerra game, set e partida — então somar 1 ao
-    vencedor tem de dar exatamente o número de sets exigido pelo formato. Quando
-    não dá, o registro está truncado (abandono, anotação interrompida) e a partida
+    Numa partida que terminou normalmente, o último ponto é match point de quem
+    o venceu. Contar sets não basta: num abandono com o vencedor parcial a um set
+    do fim (Dimitrov x Sinner, Wimbledon 2025: Dimitrov 2-0 em sets, 2-2 no 3º)
+    a soma fecha sem o ponto encerrar nada. Quando o último ponto não é match
+    point, o registro está truncado (abandono, anotação interrompida) e a partida
     sai do conjunto: sem desfecho confiável não há rótulo.
     """
-    ult = pts.groupby('match_id', sort=False).tail(1).set_index('match_id')
-    exigido = pd.to_numeric(mat.set_index('match_id')['Best of'], errors='coerce').map({3: 2, 5: 3})
-    exigido = exigido.reindex(ult.index)
-    s1 = pd.to_numeric(ult.Set1, errors='coerce') + (ult.PtWinner == '1')
-    s2 = pd.to_numeric(ult.Set2, errors='coerce') + (ult.PtWinner == '2')
-    p1_venceu = s1.eq(exigido) & s2.lt(exigido)
-    p2_venceu = s2.eq(exigido) & s1.lt(exigido)
-    return pd.DataFrame({'alvo': p1_venceu.astype('int8'),
-                         'completa': p1_venceu | p2_venceu})
+    ult = pts.groupby('match_id', sort=False).tail(1).index
+    v1 = pts.loc[ult, 'PtWinner'].eq('1').to_numpy()
+    v2 = pts.loc[ult, 'PtWinner'].eq('2').to_numpy()
+    mp1 = est.loc[ult, 'f_match_point_j1'].astype(bool).to_numpy()
+    mp2 = est.loc[ult, 'f_match_point_j2'].astype(bool).to_numpy()
+    return pd.DataFrame({'alvo': v1.astype('int8'),
+                         'completa': (v1 & mp1) | (v2 & mp2)},
+                        index=pts.loc[ult, 'match_id'])
 
 
 def estado_placar(d):
@@ -162,11 +162,11 @@ def main():
     mat = pd.read_parquet(SAIDAS / 'partidas.parquet')
     pts = pts.sort_values(['match_id', 'Pt'], kind='stable').reset_index(drop=True)
 
-    rot = rotula_partidas(pts, mat)
     meta = mat.set_index('match_id')
     pts['melhor_de'] = pts.match_id.map(meta['Best of'])
 
     est = estado_placar(pts)
+    rot = rotula_partidas(pts, est)
     mov = features_moveis(pts, est)
 
     d = pd.concat([pts[['match_id', 'Pt']], est, mov], axis=1)
@@ -192,10 +192,11 @@ def relatorio(d, n_par0, n_pts0):
         w('Entrada: `pontos.parquet` da etapa 1. Saída: `features.parquet`.\n\n')
 
         w('## Rotulagem e descarte\n\n')
-        w('O vencedor da partida vem do último ponto anotado, aceito apenas quando o placar '
-          'de sets fecha o formato (2 em melhor de 3, 3 em melhor de 5). Partida cujo registro '
-          'não fecha está truncada — abandono ou anotação interrompida — e sai do conjunto, '
-          'porque sem desfecho confiável não há rótulo.\n\n')
+        w('O vencedor da partida vem do último ponto anotado, aceito apenas quando esse ponto '
+          'era match point de quem o venceu. Contar sets não basta: um abandono com o vencedor '
+          'parcial a um set do fim fecha a conta sem o ponto encerrar nada. Partida cujo último '
+          'ponto não é match point está truncada — abandono ou anotação interrompida — e sai do '
+          'conjunto, porque sem desfecho confiável não há rótulo.\n\n')
         w('| | partidas | pontos |\n|---|---:|---:|\n')
         w(f'| etapa 1 | {n_par0:,} | {n_pts0:,} |\n')
         w(f'| com rótulo | {d.match_id.nunique():,} | {len(d):,} |\n')

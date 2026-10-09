@@ -94,6 +94,19 @@ def test_estado_placar():
     print('ok  break point, set point, match point e tiebreak')
 
 
+def test_rotulo_exige_match_point():
+    pts = pd.read_parquet(RAIZ / 'saidas' / 'pontos.parquet')
+    mat = pd.read_parquet(RAIZ / 'saidas' / 'partidas.parquet').set_index('match_id')
+    normal = '20240908-M-US_Open-F-Taylor_Fritz-Jannik_Sinner'
+    abandono = '20250707-M-Wimbledon-R16-Grigor_Dimitrov-Jannik_Sinner'  # 2-0 em sets e abandonou
+    d = pts[pts.match_id.isin([normal, abandono])].sort_values(['match_id', 'Pt']).reset_index(drop=True)
+    d['melhor_de'] = d.match_id.map(mat['Best of'])
+    rot = feat.rotula_partidas(d, feat.estado_placar(d))
+    assert rot.completa[normal] and rot.alvo[normal] == 0, rot.loc[normal]
+    assert not rot.completa[abandono], 'abandono a um set do fim não pode ganhar rótulo'
+    print('ok  rótulo só quando o último ponto é match point de quem o venceu')
+
+
 if __name__ == '__main__':
     falhas = 0
     for nome, fn in list(globals().items()):

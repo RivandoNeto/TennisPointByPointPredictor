@@ -68,6 +68,35 @@ def parse_saque(seq):
     return r
 
 
+def concordancia_copias(sub):
+    """Compara as duas anotacoes de uma partida anotada em duplicata.
+
+    Amostra de ruido entre anotadores: mede em que nivel as duas copias
+    divergem. Devolve concordancia por campo, concordancia do tamanho do
+    rali e quantos codigos de profundidade cada copia usa -- copias feitas
+    em niveis de detalhe diferentes divergem na string bruta sem discordar
+    do que aconteceu no ponto.
+    """
+    sub = sub.copy()
+    sub['copia'] = sub.groupby('Pt').cumcount()
+    a = sub[sub.copia == 0].set_index('Pt').sort_index()
+    b = sub[sub.copia == 1].set_index('Pt').sort_index()
+    comuns = a.index.intersection(b.index)
+    a, b = a.loc[comuns], b.loc[comuns]
+    campos = [c for c in sub.columns if c not in ('match_id', 'Pt', 'copia')]
+
+    rally = lambda d: [parse_ponto(x, y)['rally_len'] for x, y in zip(d['1st'], d['2nd'])]
+    prof = lambda d: sum(bool(re.search(r'[fbrsl][123][789]', str(x) + str(y)))
+                         for x, y in zip(d['1st'], d['2nd']))
+    return {
+        'n_pontos': len(comuns),
+        'por_campo': {c: float((a[c] == b[c]).mean()) for c in campos},
+        'identicos': int(pd.concat([a[c] == b[c] for c in campos], axis=1).all(axis=1).sum()),
+        'rally_len': float((pd.Series(rally(a)) == pd.Series(rally(b))).mean()),
+        'profundidade': (prof(a), prof(b)),
+    }
+
+
 def parse_ponto(primeiro, segundo):
     """Combina 1o e 2o saque em um unico registro de ponto."""
     p1, p2 = parse_saque(primeiro), parse_saque(segundo)
@@ -205,6 +234,7 @@ def main():
     dup_mask = pts.duplicated(subset=['match_id', 'Pt'], keep=False)
     partidas_dup = sorted(pts.loc[dup_mask, 'match_id'].unique())
     n_dup_linhas = int(dup_mask.sum())
+    concord = {mid: concordancia_copias(pts[pts.match_id == mid]) for mid in partidas_dup}
     pts = pts.drop_duplicates(subset=['match_id', 'Pt'], keep='first')
     log.append(('pontos em dupla anotação (mantida a 1ª cópia)', n_dup_linhas // 2))
     log.append(('partidas com dupla anotação', len(partidas_dup)))
@@ -312,11 +342,30 @@ def main():
           'os dois campos não são observações independentes. O teste comprova integridade '
           'estrutural — ausência de truncamento, deslocamento de colunas e concatenação '
           'indevida —, não acurácia da anotação.\n\n')
-        w('O ruído de anotação manual é atestado por outra via: as duas partidas anotadas em '
-          'duplicata por voluntários diferentes concordam integralmente em apenas 14 de 408 '
-          'pontos na partida de Toronto 2022, o que indica baixa concordância no detalhe do '
-          'rali ainda que o vencedor do ponto coincida. Esse par serve como amostra de '
-          'concordância entre anotadores.\n')
+        w('Sobre o ruído da anotação manual, a base oferece uma amostra pequena e de leitura '
+          'delicada. Duas partidas aparecem anotadas em duplicata, mas apenas uma delas traz '
+          'duas versões de fato distintas; na outra as cópias são idênticas em todos os campos '
+          'e de todos os pontos, isto é, um bloco repetido e não uma segunda anotação. Os '
+          'metadados registram um único nome em `Charted by` para cada uma, de modo que não é '
+          'possível afirmar pela base que se trate de anotadores diferentes.\n\n')
+        for mid, c in concord.items():
+            pc = c['por_campo']
+            w(f'- `{mid}` — {c["n_pontos"]} pontos comparáveis; '
+              f'idênticos em todos os campos: {c["identicos"]}. '
+              f'Concordância: `PtWinner` {100*pc["PtWinner"]:.2f}%, '
+              f'placar {100*min(pc[k] for k in ("Set1","Set2","Gm1","Gm2","Pts","Svr")):.2f}%, '
+              f'tamanho do rali {100*c["rally_len"]:.1f}%, '
+              f'notação do 1º saque {100*pc["1st"]:.1f}%, `Notes` {100*pc["Notes"]:.1f}%. '
+              f'Códigos de profundidade por cópia: {c["profundidade"][0]} e {c["profundidade"][1]}.\n')
+        w('\nA leitura correta desses números é que a divergência se concentra no nível de '
+          'detalhe da anotação, não no que aconteceu em quadra: o vencedor do ponto e o placar '
+          'praticamente não divergem, o tamanho do rali diverge pouco, e a queda na comparação '
+          'da string bruta vem sobretudo de uma cópia registrar profundidade de bola e '
+          'observações em texto livre enquanto a outra não registra. Contar apenas os pontos '
+          'idênticos em todos os campos superestima o ruído. Com uma única partida útil e sem '
+          'garantia de que os anotadores sejam distintos, a amostra é indício, não medida: a '
+          'quantificação do ruído entre anotadores depende de um desenho de dupla anotação '
+          'controlada, inexistente nesta base.\n')
 
     print(open(SAIDAS / 'relatorio_qualidade_etapa1.md').read())
 
