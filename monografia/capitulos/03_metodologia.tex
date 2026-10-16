@@ -155,8 +155,8 @@ teste é usado uma única vez, no fim, para avaliar a hipótese.
 \label{sec:modelos}
 
 A pergunta do trabalho é quanto se consegue prever começando de 50\%, sem saber
-quem está jogando, e como essa previsão melhora ao longo da partida. Três modelos
-respondem a partes diferentes dessa pergunta.
+quem está jogando, e como essa previsão melhora ao longo da partida. Os modelos
+abaixo respondem a partes diferentes dessa pergunta.
 
 \subsection{Modelo de Markov baseado no placar}
 
@@ -206,11 +206,46 @@ rótulo invertido. Na previsão, usa-se a média
 em que $m$ é a regressão ajustada e $\tilde{x}$ é o ponto espelhado. Isso garante
 que $\hat{p}(x) + \hat{p}(\tilde{x}) = 1$: o modelo trata os dois jogadores da
 mesma forma. Os valores ausentes são preenchidos com a média do treino espelhado,
-que é simétrica e por isso não quebra essa propriedade.
+que é simétrica e por isso não quebra essa propriedade. As frações que dizem
+respeito só ao jogador 1 (se ele saca, o momentum e o aproveitamento em pontos de
+pressão) entram centradas em 0,5, para que espelhar seja só trocar o sinal. Com
+$1 - x$, o último dígito binário às vezes muda, e num modelo de árvores isso basta
+para um ponto cair do outro lado de um corte.
+
+O ajuste dá o mesmo peso a cada partida, como na avaliação
+(\autoref{sec:avaliacao}): cada ponto pesa o inverso do número de pontos da sua
+partida. Contando pontos, as partidas longas, que costumam ser as mais
+equilibradas, dominam o ajuste, e o modelo fica tímido nas partidas que se
+decidem mais cedo (\autoref{cap:resultados}). O total de pontos entra só como
+peso no treino, nunca como variável, então não vaza para a previsão.
 
 Para separar o ganho das variáveis do jogo do ganho de apenas ajustar a escala do
 Markov, também é avaliado um Markov recalibrado: a mesma regressão, mas tendo o
 logit do Markov como única entrada.
+
+\subsection{\textit{Gradient boosting} começando em 50\%}
+
+O \textit{gradient boosting} \cite{friedman2001} soma árvores de decisão pequenas,
+cada uma corrigindo o erro das anteriores, e capta interações entre as variáveis
+sem que elas precisem ser definidas à mão. Isso importa aqui porque as variáveis
+iguais para os dois jogadores, como o tamanho médio do rali, não favorecem nenhum
+dos lados: só podem agir em interação com o placar, deixando o modelo mais ou
+menos confiante. Na regressão logística, elas ficam com coeficiente nulo.
+
+Foi usada a implementação \texttt{HistGradientBoostingClassifier} do
+\textit{scikit-learn}, baseada em histogramas como o LightGBM \cite{ke2017}, com
+as mesmas entradas, o mesmo espelhamento, a mesma média antissimétrica e o mesmo
+peso por partida da regressão logística. A taxa de aprendizado é 0,05 e cada folha
+tem pelo menos 1.000 pontos. O tamanho das árvores (4, 7 ou 15 folhas) e o número
+delas (até 1.500) foram escolhidos pelo menor \textit{Brier score} na validação. A
+parada antecipada da própria biblioteca não foi usada, porque ela separa pontos ao
+acaso para a sua validação interna e colocaria pontos de uma mesma partida, e os
+seus espelhos, dos dois lados da divisão.
+
+Uma terceira candidata é a regressão logística com interações explícitas: o logit
+do Markov multiplicado por cada variável igual para os dois jogadores. O produto
+troca de sinal no espelho, e o modelo continua tratando os jogadores da mesma
+forma.
 
 \section{Avaliação}
 \label{sec:avaliacao}
@@ -228,11 +263,37 @@ uma. Como essa fração depende do total de pontos da partida, ela é usada só 
 agrupar os resultados e nunca como variável dos modelos. Os intervalos de
 confiança vêm de \textit{bootstrap} sobre as partidas, com 2.000 reamostras.
 
+\section{Escolha do modelo e calibração}
+\label{sec:escolha}
+
+O modelo levado ao teste é o de menor \textit{Brier score} na validação, entre a
+regressão logística, a regressão logística com interações e o
+\textit{gradient boosting}. Em seguida verifica-se a calibração, isto é, se entre
+os pontos em que o modelo diz 70\% o jogador de fato vence perto de 70\% das
+vezes \cite{niculescu2005}. O erro de calibração é resumido pela distância média
+entre a probabilidade prevista e a frequência observada em dez faixas de
+probabilidade, com peso por partida. Duas correções que preservam a simetria
+entre os jogadores foram testadas: a de temperatura,
+$\hat{p}' = \sigma(a \cdot \mathrm{logit}\,\hat{p})$, e a isotônica ajustada
+sobre os pontos e os seus espelhos. Cada uma foi ajustada em metade das partidas
+da validação e medida na outra metade, e vice-versa, e só seria adotada se o
+intervalo de 95\% do ganho ficasse acima de zero.
+
+Para medir quanto cada grupo de variáveis acrescenta, o modelo escolhido é
+retreinado sem cada família (saque, momentum, pressão, fadiga e ritmo) e também só
+com as variáveis de placar. A escolha (tipo de modelo, hiperparâmetros e
+calibração) foi registrada num arquivo versionado antes de o teste ser aberto, e o
+teste é usado uma única vez.
+
+\section{Hipótese}
+\label{sec:hipotese}
+
 A hipótese H1 é que o modelo com as variáveis do jogo começando em 50\% (o
-melhor na validação, entre a regressão logística e o \textit{gradient boosting})
-reduz o \textit{Brier score} em pelo menos 5\% em relação ao Markov baseado no placar, no
-conjunto de teste, considerando a partida inteira e peso igual por partida. O
-critério foi fixado antes de o teste ser usado. A comparação com o Markov
-recalibrado e as curvas por décimo da partida são apresentadas junto, como
-resultados secundários, para mostrar quanto do ganho vem só de recalibrar o
-Markov e em que momento do jogo ele aparece.
+escolhido na validação, \autoref{sec:escolha}) reduz o \textit{Brier score} em
+pelo menos 5\% em relação ao Markov baseado no placar, no conjunto de teste,
+considerando a partida inteira e peso igual por partida. Vale a estimativa da
+redução, com o intervalo de confiança apresentado junto. O critério foi fixado
+antes de o teste ser usado. A comparação com o Markov recalibrado, com o mesmo
+modelo treinado só com as variáveis de placar e as curvas por décimo da partida
+são apresentadas junto, como resultados secundários, para mostrar quanto do ganho
+vem só de usar melhor o placar e em que momento do jogo ele aparece.

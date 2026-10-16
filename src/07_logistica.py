@@ -15,6 +15,8 @@ se prevê só com o que acontece na partida, e como isso evolui ao longo do jogo
   variáveis do ganho de simplesmente recalibrar o Markov.
 - Elo constante (05_elo.py): referência externa que sabe quem joga desde o
   primeiro ponto. Não entra no modelo.
+- Treino e avaliação com peso igual por partida. Contando pontos, as partidas
+  longas (mais equilibradas) dominam o ajuste e o modelo sai tímido nas curtas.
 - Avaliação por décimo da partida, com peso igual por partida. A fração jogada
   usa o total de pontos da partida, então serve só para agrupar, nunca como
   variável.
@@ -47,7 +49,7 @@ PARES = [('f_sets_j1', 'f_sets_j2'), ('f_games_j1', 'f_games_j2'), ('f_pts_j1', 
          ('f_sq_1in_j1', 'f_sq_1in_j2'), ('f_sq_ace_j1', 'f_sq_ace_j2'),
          ('f_sq_df_j1', 'f_sq_df_j2'), ('f_sq_ganhou_j1', 'f_sq_ganhou_j2')]
 NEGA = ['f_dif_sets', 'f_dif_games', 'f_dif_pts', 'logit_markov']
-COMPLEMENTO = ['f_saca_j1', 'f_mom_pts_j1', 'f_press_j1']   # x -> 1 - x
+COMPLEMENTO = ['f_saca_j1', 'f_mom_pts_j1', 'f_press_j1']   # frações do j1, entram centradas (x - 0,5)
 IGUAIS = ['f_tiebreak', 'f_pt_idx', 'f_melhor_de', 'f_fad_rally', 'f_ritmo_ralis_longos']
 VARIAVEIS = [c for par in PARES for c in par] + NEGA + COMPLEMENTO + IGUAIS
 
@@ -59,31 +61,51 @@ def espelho(X):
     E = X.copy()
     for a, b in PARES:
         E[a], E[b] = X[b], X[a]
-    E[NEGA] = -X[NEGA]
-    E[COMPLEMENTO] = 1 - X[COMPLEMENTO]
+    E[NEGA + COMPLEMENTO] = -X[NEGA + COMPLEMENTO]
     return E
 
 
 class Modelo5050:
-    """LR treinada nos dois lados de cada ponto; previsão antissimétrica."""
+    """Classificador treinado nos dois lados de cada ponto; previsão antissimétrica.
 
-    def __init__(self, cols):
-        self.cols = cols
+    `est` é qualquer classificador do scikit-learn (padrão: LR padronizada).
+    `inter` lista variáveis simétricas que entram também multiplicadas pelo
+    logit do Markov; o produto troca de sinal no espelho, então nada se quebra.
+    `peso_partida=False` volta ao treino contando pontos (só para diagnóstico).
+    """
+
+    def __init__(self, cols, est=None, inter=(), peso_partida=True):
+        self.cols, self.inter, self.peso_partida = cols, list(inter), peso_partida
+        self.est = est if est is not None else make_pipeline(
+            StandardScaler(), LogisticRegression(max_iter=2000))
+
+    def _prep(self, X):
+        Z = X[self.cols].fillna(self.medias[self.cols])
+        for v in self.inter:
+            Z['ix_' + v] = Z.logit_markov * Z[v]
+        return Z
 
     def fit(self, X, y):
+        peso = pesos(X) if self.peso_partida else np.ones(len(X))
+        peso = np.r_[peso, peso] / peso.mean()
         X = X[VARIAVEIS]
         A = pd.concat([X, espelho(X)], ignore_index=True)
         self.medias = A.mean()   # simétricas por construção: imputar não quebra o espelho
-        self.lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000))
-        self.lr.fit(A[self.cols].fillna(self.medias[self.cols]), np.r_[y, 1 - y])
+        chave = self.est.steps[-1][0] + '__sample_weight' if hasattr(self.est, 'steps') else 'sample_weight'
+        self.est.fit(self._prep(A), np.r_[y, 1 - y], **{chave: peso})
         return self
 
     def _m(self, X):
-        return self.lr.predict_proba(X[self.cols].fillna(self.medias[self.cols]))[:, 1]
+        return self.est.predict_proba(self._prep(X))[:, 1]
 
     def predict(self, X):
         X = X[VARIAVEIS]
         return (self._m(X) + 1 - self._m(espelho(X))) / 2
+
+
+def pesos(df):
+    """Peso de cada ponto = 1 / (pontos da partida x partidas): soma 1, igual por partida."""
+    return 1 / df.groupby('match_id').Pt.transform('size').to_numpy() / df.match_id.nunique()
 
 
 def carrega():
@@ -98,6 +120,9 @@ def carrega():
     f['p_markov'] = mk.p_markov(f, f.match_id.map(cod), p_saque)
     f['logit_markov'] = np.log(f.p_markov / (1 - f.p_markov))
     f['p_elo'] = f.match_id.map(elo.p_elo)
+    # centradas, o espelho dessas frações é só trocar o sinal: exato em ponto flutuante,
+    # ao contrário de 1 - (1 - x), que às vezes muda o último bit e o lado de um corte da árvore
+    f[COMPLEMENTO] -= 0.5
     n = f.groupby('match_id').Pt.transform('size')
     f['decil'] = np.minimum(((f.groupby('match_id').cumcount()) / n * 10).astype(int), 9)
     return f, p_saque
@@ -159,7 +184,7 @@ def main():
              for k in ('p_markov', 'p_lr')}
     p1 = va[va.Pt == va.groupby('match_id').Pt.transform('min')]
 
-    coef = pd.Series(lr.lr[-1].coef_[0], index=VARIAVEIS)
+    coef = pd.Series(lr.est[-1].coef_[0], index=VARIAVEIS)
     graficos(dec, nomes)
     relatorio(f, va, p_saque, geral, dec, nomes, red, red_dec, cruza, p1, coef)
 
