@@ -1,9 +1,82 @@
 \chapter{Conclusão}
 \label{cap:conclusao}
 
-% TODO (etapa 5): resposta à H1, limitações (viés de seleção dos anotadores,
-% ruído de anotação não medido, sacadores iguais no Markov), trabalhos futuros
-% (Elo como variável, outras bases, circuito feminino).
-% Ligar a ablação (momentum ~0, pressão não significativa) ao achado de
-% klaassen2001: desvios do i.i.d. existem, mas são pequenos (cap. 2).
-[A escrever.]
+Este trabalho construiu um modelo que estima, a cada ponto, a chance de vitória
+numa partida de tênis profissional começando de 50\%, sem saber quem está jogando.
+Para isso, a notação do Match Charting Project foi decodificada e validada em mais
+de 3 mil partidas do circuito masculino, as variáveis do jogo foram construídas de
+modo a nunca enxergar o futuro, e os modelos foram treinados de forma simétrica,
+tratando os dois jogadores do mesmo jeito. A escolha do modelo e o critério da
+hipótese foram fixados antes de o teste ser aberto, e o teste foi usado uma única
+vez.
+
+A hipótese H1 foi aceita. O \textit{gradient boosting} reduziu o \textit{Brier
+score} em 7,5\% em relação ao modelo de Markov baseado no placar, com intervalo de
+95\% entre 5,2\% e 9,8\%, todo acima do critério de 5\%. O resultado do teste
+ficou próximo do da validação, o que dá confiança de que ele não depende da
+escolha feita nela.
+
+A resposta mais interessante, porém, está na decomposição desse ganho. Quase todo
+ele vem de usar melhor o próprio placar: o mesmo modelo, só com as variáveis de
+placar, já reduz o erro em 6,4\%. As variáveis do jogo (saque, momentum, pressão,
+fadiga e ritmo) acrescentam cerca de 1,2\%, e o intervalo desse acréscimo inclui o
+zero. Entre elas, o saque e a fadiga são as que mais contribuem, e momentum e
+ritmo não contribuem nada. Isso é coerente com \citeonline{klaassen2001}: os pontos
+de uma partida não são exatamente independentes, mas os desvios são pequenos, e
+depois de considerar o placar sobra pouco para a sequência recente de pontos
+explicar. Em outras palavras, para quem começa sem saber quem está jogando, o
+placar carrega quase toda a informação disponível, e o detalhe de como os pontos
+são jogados acrescenta pouco a ele.
+
+Ao longo da partida, o ganho sobre o Markov é nulo no começo, quando nenhum modelo
+tem o que usar, cresce até cerca de 16\% entre 60\% e 70\% do jogo e diminui no
+fim, quando o placar já decide quase tudo. O modelo passa a superar o Elo, que
+conhece o histórico dos jogadores, depois de cerca de um terço da partida, tanto no
+\textit{Brier score} quanto na acurácia.
+
+Alguns achados de método valem além deste trabalho. A coluna de pontos do MCP é
+anotada na ótica de quem saca, e lê-la na ótica do jogador 1 envenenaria todas as
+variáveis sem gerar nenhum erro visível. Rotular o vencedor pela contagem de sets
+deixa passar abandonos, que só aparecem exigindo que o último ponto seja
+\textit{match point}. E treinar contando pontos, quando a avaliação é por partida,
+deixa o modelo tímido, porque as partidas longas e equilibradas dominam o ajuste.
+
+\section{Limitações}
+\label{sec:limitacoes}
+
+A primeira limitação é a própria base. As partidas do MCP são escolhidas por
+voluntários, e cinco deles anotaram 82,4\% delas, de modo que a amostra tende a
+favorecer jogos de maior interesse e jogadores mais conhecidos. O ruído da
+anotação manual também não pôde ser medido, porque a base não tem dupla anotação
+controlada. O conjunto de teste, por sua vez, tem 744 partidas, o que deixa
+intervalos de confiança largos nas comparações mais finas, como entre famílias de
+variáveis.
+
+A segunda é o comparador. O Markov usado supõe que os dois jogadores sacam com a
+mesma probabilidade, o que é necessário para que ele comece em 50\%, mas o torna
+cauteloso: uma parte do ganho medido pela H1 é só a correção dessa cautela. Por
+isso o resultado secundário, contra o mesmo modelo só com o placar, é o que melhor
+mede o valor das variáveis do jogo.
+
+A terceira é o eixo da avaliação por fase. A fração da partida já disputada
+depende do total de pontos, que só se conhece no fim. Ela foi usada apenas para
+agrupar os resultados, nunca como variável, mas um modelo usado ao vivo não
+saberia em que décimo da partida está. Por fim, o trabalho cobre só o circuito
+masculino, e a análise de cada família de variáveis foi feita só na validação.
+
+\section{Trabalhos futuros}
+\label{sec:futuros}
+
+O passo mais natural é incluir o Elo como variável do modelo, como fazem
+\citeonline{kovalchik2019}. O modelo deixaria de começar em 50\%, mas mediria o
+valor de juntar o histórico dos jogadores com o que acontece na partida, e
+permitiria ver em que momento o jogo passa a importar mais que o histórico. Outra
+direção é um comparador mais forte, um Markov em que a probabilidade de saque de
+cada jogador é estimada e atualizada durante a partida, para medir as variáveis do
+jogo contra algo além do placar puro.
+
+No próprio modelo, a timidez que sobra no fim da partida sugere uma calibração que
+dependa da fase do jogo. Também valeria repetir a análise no circuito feminino,
+para o qual o MCP e a base de resultados têm dados equivalentes, e em bases ponto a
+ponto maiores, como as dos torneios de Grand Slam, que têm menos detalhe sobre cada
+ponto, mas mais partidas e não dependem da escolha de voluntários.

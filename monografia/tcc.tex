@@ -44,11 +44,57 @@ requisito parcial para a obtenção do grau de Bacharel em Engenharia de Computa
 \imprimircapa
 \imprimirfolhaderosto
 
-% TODO (etapa 5): resumo e abstract, escritos por último.
 \begin{resumo}
-  A escrever no fim do trabalho.
+  Este trabalho investiga quanto do resultado de uma partida de tênis profissional
+  se consegue prever ponto a ponto começando de 50\%, sem saber quem está jogando,
+  e se o modo como os pontos são jogados acrescenta informação ao placar. Foram
+  usadas 3.255 partidas do circuito masculino, de 2020 a 2026, do Match Charting
+  Project, cuja notação foi decodificada e validada. A partir dela, foram
+  construídas variáveis de saque, momentum, pressão, fadiga e ritmo que, em cada
+  ponto, usam apenas os pontos anteriores. Uma regressão logística e um
+  \textit{gradient boosting} foram treinados de forma simétrica entre os
+  jogadores, para começar em 50\%, e comparados a um modelo de Markov baseado só
+  no placar e ao sistema Elo, com partição cronológica e um conjunto de teste
+  usado uma única vez. O \textit{gradient boosting} reduziu o \textit{Brier score}
+  em 7,5\% em relação ao Markov (intervalo de 95\% entre 5,2\% e 9,8\%), acima do
+  critério de 5\% fixado antes do teste. Quase todo o ganho, porém, vem de usar
+  melhor o placar: o mesmo modelo só com as variáveis de placar reduz o erro em
+  6,4\%, e as variáveis do jogo acrescentam cerca de 1,2\%, sem significância
+  estatística. O ganho sobre o Markov é nulo no início, chega a 16\% entre 60\% e
+  70\% da partida, e o modelo supera o Elo depois de cerca de um terço do jogo.
 
-  \textbf{Palavras-chave}: tênis. predição. modelos probabilísticos. aprendizado de máquina.
+  \vspace{\onelineskip}
+  \noindent
+  \textbf{Palavras-chave}: tênis. predição ponto a ponto. cadeia de Markov.
+  aprendizado de máquina. calibração.
+\end{resumo}
+
+\begin{resumo}[Abstract]
+  \begin{otherlanguage*}{english}
+    This work investigates how much of the outcome of a professional tennis match
+    can be predicted point by point starting from 50\%, without knowing who is
+    playing, and whether the way points are played adds information to the
+    score. It uses 3,255 men's matches from 2020 to 2026 from the Match Charting
+    Project, whose notation was decoded and validated. From it, serve, momentum,
+    pressure, fatigue and rhythm features were built so that, at each point, they
+    use only the previous points. A logistic regression and a gradient boosting
+    model were trained symmetrically between the players, so that both start at
+    50\%, and compared with a score-only Markov model and the Elo rating system,
+    using a chronological split and a test set used only once. Gradient boosting
+    reduced the Brier score by 7.5\% relative to the Markov model (95\% interval
+    from 5.2\% to 9.8\%), above the 5\% criterion set before the test. Almost all
+    of the gain, however, comes from making better use of the score: the same
+    model with score features only reduces the error by 6.4\%, and the in-play
+    features add about 1.2\%, which is not statistically significant. The gain
+    over the Markov model is null at the start, reaches 16\% between 60\% and 70\%
+    of the match, and the model outperforms Elo after about one third of the
+    match.
+
+    \vspace{\onelineskip}
+    \noindent
+    \textbf{Keywords}: tennis. in-play prediction. Markov chain. machine
+    learning. calibration.
+  \end{otherlanguage*}
 \end{resumo}
 
 \pdfbookmark[0]{\listfigurename}{lof}

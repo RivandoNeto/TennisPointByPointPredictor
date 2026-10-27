@@ -1,12 +1,75 @@
 \chapter{Introdução}
 \label{cap:introducao}
 
-% TODO (etapa 5). Roteiro:
-% - motivação: previsão ao vivo em tênis (transmissão, análise de desempenho,
-%   mercado de apostas); o tênis tem estrutura de placar hierárquica que
-%   permite modelagem exata ponto a ponto
-% - problema: começando sem saber quem joga (50%), quanto do resultado se
-%   antecipa só com o que acontece na partida, e como isso evolui no jogo
-% - objetivo geral e específicos; hipótese H1 (ver seção de avaliação)
-% - organização do texto
-[A escrever.]
+Quem assiste a uma partida de tênis está sempre fazendo uma previsão: quem abriu
+uma quebra no terceiro set provavelmente vence, quem salvou três \textit{break
+points} seguidos parece embalado. Transmissões esportivas mostram essa previsão em
+forma de probabilidade de vitória atualizada a cada ponto, equipes técnicas a usam
+para entender em que momentos uma partida se decide, e mercados de apostas ao vivo
+dependem dela. Em todos esses casos, a pergunta é a mesma: dado o que já
+aconteceu, qual a chance de cada jogador vencer?
+
+O tênis é um esporte especialmente adequado para essa pergunta. O placar é
+hierárquico, com pontos formando games, games formando sets e sets formando a
+partida, e a situação de um jogo em qualquer momento cabe em poucos números. Isso
+permite calcular a chance de vitória a partir do placar de forma exata, com um
+modelo de Markov, desde que se saiba com que probabilidade cada jogador vence os
+pontos em que saca \cite{newton2005,klaassen2003}. A maior parte dos trabalhos da
+área estima essas probabilidades a partir do histórico dos jogadores, e por isso a
+previsão já começa inclinada para o favorito \cite{kovalchik2019}.
+
+Este trabalho faz uma pergunta diferente. Começando de 50\%, sem saber quem está
+jogando, quanto do resultado se consegue antecipar só com o que acontece na
+partida, e como essa previsão melhora ao longo do jogo? Separar o que vem do jogo
+do que vem do histórico ajuda a entender quanto informação a própria partida
+carrega. A pergunta tem uma versão mais fina, que é a central aqui: além do
+placar, o modo como os pontos são jogados (a qualidade do saque, a sequência
+recente de pontos, o desempenho nos pontos de pressão, o tamanho dos ralis)
+acrescenta alguma coisa à previsão?
+
+Para responder, foi usado o Match Charting Project \cite{sackmann_mcp}, uma base
+em que voluntários anotam cada ponto de partidas profissionais com o detalhe de
+cada golpe. O recorte é o circuito masculino de 2020 a maio de 2026, com cerca de
+3,3 mil partidas e 536 mil pontos.
+
+\section{Objetivos}
+\label{sec:objetivos}
+
+O objetivo geral é construir e avaliar um modelo que estime, a cada ponto, a
+probabilidade de vitória numa partida de tênis profissional começando de 50\% e
+usando apenas o que acontece na partida, e medir quanto ele acrescenta ao que o
+placar sozinho já diz.
+
+Os objetivos específicos são:
+
+\begin{itemize}
+  \item decodificar a notação do Match Charting Project e validar a integridade da
+        base ponto a ponto;
+  \item construir variáveis de saque, momentum, pressão, fadiga e ritmo que, em
+        cada ponto, usem apenas os pontos anteriores;
+  \item implementar como referências um modelo de Markov baseado só no placar e o
+        sistema Elo, este a partir dos resultados oficiais da ATP;
+  \item treinar uma regressão logística e um \textit{gradient boosting} que tratem
+        os dois jogadores de forma simétrica e comecem em 50\%, escolhendo entre
+        eles numa validação cronológica;
+  \item avaliar o modelo escolhido num conjunto de teste usado uma única vez, na
+        partida inteira e ao longo das fases do jogo.
+\end{itemize}
+
+\section{Hipótese}
+
+A hipótese H1 é que o modelo com as variáveis do jogo, começando em 50\%, reduz o
+\textit{Brier score} em pelo menos 5\% em relação ao modelo de Markov baseado no
+placar, no conjunto de teste. O critério completo, fixado antes de o teste ser
+aberto, está na \autoref{sec:hipotese}.
+
+\section{Organização do texto}
+
+O \autoref{cap:fundamentacao} apresenta a modelagem do placar como cadeia de
+Markov, os sistemas de \textit{rating}, os trabalhos de previsão durante a
+partida e as medidas de avaliação. O \autoref{cap:metodologia} descreve as bases,
+a limpeza, as variáveis, os modelos e o protocolo de avaliação. O
+\autoref{cap:resultados} traz o teste da hipótese, a evolução da previsão ao
+longo da partida e a contribuição de cada grupo de variáveis. O
+\autoref{cap:conclusao} resume as respostas, as limitações e as possibilidades de
+continuação.
