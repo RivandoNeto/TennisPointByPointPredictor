@@ -11,7 +11,7 @@ placar, LR, curvas por décimo e o ponto em que o escolhido supera o Elo.
 Os modelos são retreinados no treino (até 2023) exatamente como na validação;
 nada é ajustado no teste. O script se recusa a rodar de novo se o relatório já
 existir. `--ensaio` roda o mesmo código na validação, para conferir o script sem
-abrir o teste.
+abrir o teste. `--figuras` só redesenha as figuras a partir das previsões salvas.
 """
 import importlib.util
 import json
@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 RAIZ = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('boosting', RAIZ / 'src' / '08_boosting.py')
@@ -27,7 +28,23 @@ spec.loader.exec_module(gb)
 lg = gb.lg
 
 LIMIAR = 0.05
-NOME = {'gb': 'Gradient boosting 50/50', 'lr': 'LR 50/50', 'lr_inter': 'LR 50/50 com interações'}
+NOME = {'gb': 'Gradient boosting', 'lr': 'Regressão logística', 'lr_inter': 'Regressão logística com interações'}
+
+
+def nomes_de(esc):
+    nomes = {'p_trivial': 'Sempre 50%', 'p_elo': 'Elo constante', 'p_markov': 'Markov (só placar)',
+             'p_rec': 'Markov recalibrado', 'p_placar': 'Escolhido só com o placar'}
+    if esc['modelo'] != 'lr':
+        nomes['p_lr'] = NOME['lr']
+    nomes['p_esc'] = NOME[esc['modelo']]
+    return nomes
+
+
+def figuras(prefixo):
+    """Redesenha as figuras por décimo das previsões salvas: não retreina nem reabre o teste."""
+    te = pd.read_parquet(gb.SAIDAS / f'predicoes_{prefixo}.parquet')
+    nomes = nomes_de(json.load(open(gb.SAIDAS / 'modelo_escolhido.json')))
+    gb.figuras_decil(gb.compara(te, nomes, 'p_esc', np.random.default_rng(0))[1], nomes, 'p_esc', prefixo)
 
 
 def main(ensaio):
@@ -46,12 +63,9 @@ def main(ensaio):
     te['p_placar'] = gb.constroi(esc, placar).fit(tr, y_tr).predict(te)
     te['p_rec'] = lg.Modelo5050(['logit_markov']).fit(tr, y_tr).predict(te)
     te['p_trivial'] = 0.5
-    nomes = {'p_trivial': 'Sempre 50%', 'p_elo': 'Elo constante', 'p_markov': 'Markov (só placar)',
-             'p_rec': 'Markov recalibrado', 'p_placar': 'Escolhido só com o placar'}
     if esc['modelo'] != 'lr':
         te['p_lr'] = lg.Modelo5050(lg.VARIAVEIS).fit(tr, y_tr).predict(te)
-        nomes['p_lr'] = 'LR 50/50'
-    nomes['p_esc'] = NOME[esc['modelo']]
+    nomes = nomes_de(esc)
 
     comp = gb.compara(te, nomes, 'p_esc', np.random.default_rng(0))
     r, lo, hi = comp[2][nomes['p_markov']]
@@ -82,4 +96,7 @@ def main(ensaio):
 
 
 if __name__ == '__main__':
-    main('--ensaio' in sys.argv)
+    if '--figuras' in sys.argv:
+        figuras('ensaio' if '--ensaio' in sys.argv else 'teste')
+    else:
+        main('--ensaio' in sys.argv)

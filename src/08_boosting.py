@@ -22,11 +22,13 @@ Saída   : saidas/relatorio_modelos_etapa4.md, saidas/modelo_escolhido.json,
 """
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize_scalar
@@ -191,6 +193,13 @@ def compara(df, nomes, k_esc, rng):
     return geral, dec, red, red_dec, cruza
 
 
+def virgula(ax):
+    """Vírgula decimal nos eixos, como no texto da monografia."""
+    fmt = FuncFormatter(lambda v, _: f'{v:g}'.replace('.', ','))
+    ax.xaxis.set_major_formatter(fmt)
+    ax.yaxis.set_major_formatter(fmt)
+
+
 def figuras_decil(dec, nomes, k_esc, prefixo):
     FIGURAS.mkdir(exist_ok=True)
     x = np.arange(10) * 10 + 5
@@ -206,6 +215,7 @@ def figuras_decil(dec, nomes, k_esc, prefixo):
         ax.set_xticks(range(0, 101, 10))
         ax.grid(alpha=0.3)
         ax.legend(fontsize=8, frameon=False)
+        virgula(ax)
         fig.tight_layout()
         for ext in ('pdf', 'png'):
             fig.savefig(FIGURAS / f'{prefixo}_{met}_por_decil.{ext}', dpi=200)
@@ -213,6 +223,23 @@ def figuras_decil(dec, nomes, k_esc, prefixo):
 
 
 def graficos(grade, curva_cal, curva_ponto):
+    figura_calibracao(curva_cal, curva_ponto)
+    fig, ax = plt.subplots(figsize=(6.2, 3.4))
+    for r in grade:
+        ax.plot(np.arange(1, len(r['curva']) + 1), r['curva'], lw=1.3, label=f"{r['folhas']} folhas")
+    ax.set_xlabel('Número de árvores')
+    ax.set_ylabel('Brier na validação')
+    ax.set_ylim(min(r['brier'] for r in grade) - 0.0005, 0.150)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8, frameon=False)
+    virgula(ax)
+    fig.tight_layout()
+    for ext in ('pdf', 'png'):
+        fig.savefig(FIGURAS / f'etapa4_arvores.{ext}', dpi=200)
+    plt.close(fig)
+
+
+def figura_calibracao(curva_cal, curva_ponto):
     fig, ax = plt.subplots(figsize=(4.2, 4.2))
     ax.plot([0, 1], [0, 1], color='0.6', ls=':', lw=1)
     for (medio, freq, _, _), cor, rot in ((curva_ponto, '0.5', 'treino contando pontos'),
@@ -223,22 +250,10 @@ def graficos(grade, curva_cal, curva_ponto):
     ax.set_ylabel('Frequência observada de vitória')
     ax.set_aspect('equal')
     ax.grid(alpha=0.3)
+    virgula(ax)
     fig.tight_layout()
     for ext in ('pdf', 'png'):
         fig.savefig(FIGURAS / f'etapa4_calibracao.{ext}', dpi=200)
-    plt.close(fig)
-
-    fig, ax = plt.subplots(figsize=(6.2, 3.4))
-    for r in grade:
-        ax.plot(np.arange(1, len(r['curva']) + 1), r['curva'], lw=1.3, label=f"{r['folhas']} folhas")
-    ax.set_xlabel('Número de árvores')
-    ax.set_ylabel('Brier na validação')
-    ax.set_ylim(min(r['brier'] for r in grade) - 0.0005, 0.150)
-    ax.grid(alpha=0.3)
-    ax.legend(fontsize=8, frameon=False)
-    fig.tight_layout()
-    for ext in ('pdf', 'png'):
-        fig.savefig(FIGURAS / f'etapa4_arvores.{ext}', dpi=200)
     plt.close(fig)
 
 
@@ -317,5 +332,18 @@ def relatorio(va, nomes, escolhido, grade, comp, cal_cv, cal, cal_final, curva_c
     print(open(SAIDAS / 'relatorio_modelos_etapa4.md').read())
 
 
+def refaz_calibracao():
+    """Só a figura de calibração, com o modelo congelado; não reescreve modelo_escolhido.json."""
+    esc = json.load(open(SAIDAS / 'modelo_escolhido.json'))
+    f, _ = lg.carrega()
+    tr, va = f[f.split == 'treino'], f[f.split == 'validacao']
+    y_tr, y, w = tr.alvo.to_numpy(), va.alvo.to_numpy(), lg.pesos(va)
+    p = constroi(esc).fit(tr, y_tr).predict(va)
+    por_ponto = lg.Modelo5050(lg.VARIAVEIS, boosting(esc['folhas'], esc['arvores']), peso_partida=False)
+    curvas = calibracao_curva(p, y, w), calibracao_curva(por_ponto.fit(tr, y_tr).predict(va), y, w)
+    print(f'ECE com peso por partida {curvas[0][3]:.4f}, contando pontos {curvas[1][3]:.4f}')
+    figura_calibracao(*curvas)
+
+
 if __name__ == '__main__':
-    main()
+    refaz_calibracao() if '--figuras' in sys.argv else main()
