@@ -1,7 +1,7 @@
 """Etapa 4 - teste da H1, aberto uma única vez.
 
 Entrada : saidas/modelo_escolhido.json (congelado por 08_boosting.py) e as bases da etapa 3
-Saída   : saidas/relatorio_teste.md, saidas/figuras/teste_*.pdf/png
+Saída   : saidas/relatorio_teste.md, saidas/figuras/teste_*.pdf/png, saidas/predicoes_teste.parquet
 
 H1 (fixada antes do teste, cap. 3 da monografia): o modelo escolhido na validação
 reduz o Brier em pelo menos 5% sobre o Markov só-placar, na partida inteira, com
@@ -58,6 +58,7 @@ def main(ensaio):
     gb.figuras_decil(comp[1], nomes, 'p_esc', prefixo)
     *_, ece = gb.calibracao_curva(te.p_esc.to_numpy(), te.alvo.to_numpy(), lg.pesos(te))
     p1 = te[te.Pt == te.groupby('match_id').Pt.transform('min')].p_esc
+    te[['match_id', 'Pt', 'decil', 'alvo', *nomes]].to_parquet(gb.SAIDAS / f'predicoes_{prefixo}.parquet', index=False)
 
     with open(saida, 'w') as arq:
         w = arq.write
@@ -69,6 +70,12 @@ def main(ensaio):
         w(f'**H1**: redução do Brier do escolhido sobre o Markov só-placar = **{100 * r:.1f}%** '
           f'(IC95% {100 * lo:.1f}% a {100 * hi:.1f}%). Critério: pelo menos {100 * LIMIAR:.0f}%. '
           f"H1 **{'aceita' if r >= LIMIAR else 'rejeitada'}**.\n\n")
+        # comparador perguntado ao orientador em 16/10, sem resposta antes do teste; não substitui a H1
+        r2, lo2, hi2 = comp[2][nomes['p_placar']]
+        w(f'Comparador alternativo (não é a H1): redução sobre o escolhido só com o placar = '
+          f'**{100 * r2:.1f}%** (IC95% {100 * lo2:.1f}% a {100 * hi2:.1f}%). '
+          f"Critério de {100 * LIMIAR:.0f}% {'atingido' if r2 >= LIMIAR else 'não atingido'}; "
+          f"IC {'acima' if lo2 > 0 else 'não acima'} de zero.\n\n")
         gb.escreve_comparacao(w, nomes, 'p_esc', comp)
         w(f'\nFiguras: `figuras/{prefixo}_brier_por_decil.pdf`, `figuras/{prefixo}_acc_por_decil.pdf`.\n')
     print(open(saida).read())

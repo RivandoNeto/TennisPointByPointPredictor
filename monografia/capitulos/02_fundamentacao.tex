@@ -1,11 +1,152 @@
 \chapter{Fundamentação teórica e trabalhos relacionados}
 \label{cap:fundamentacao}
 
-% TODO. Roteiro:
-% - modelos hierárquicos de Markov para o placar \cite{morris1977,klaassen2003,barnett2005,newton2005}
-% - pontos i.i.d.? \cite{klaassen2001}
-% - Elo e variantes \cite{elo1978,glickman1999}; comparação de modelos pré-jogo \cite{kovalchik2016}
-% - previsão durante a partida com atualização dinâmica \cite{kovalchik2019}
-% - regras de pontuação e calibração \cite{brier1950,niculescu2005}
-% - regressão logística e gradient boosting \cite{hastie2009,friedman2001,ke2017}
-[A escrever.]
+Este capítulo reúne os conceitos em que o trabalho se apoia e os estudos mais
+próximos dele. Começa pela modelagem do placar como cadeia de Markov, que está na
+base de quase toda previsão ponto a ponto em tênis. Seguem os sistemas de
+\textit{rating} usados para prever antes da partida, os trabalhos que atualizam a
+previsão durante o jogo, as medidas usadas para avaliar previsões probabilísticas
+e, por fim, os dois modelos de aprendizado empregados.
+
+\section{O placar do tênis como cadeia de Markov}
+\label{sec:fund_markov}
+
+O placar do tênis é hierárquico: pontos formam games, games formam sets e sets
+formam a partida. Em cada nível, vence quem chega primeiro a um certo número com
+uma vantagem mínima, como quatro pontos com dois de diferença no game. A situação
+de uma partida em qualquer momento é descrita por poucos números (sets, games e
+pontos de cada jogador e quem saca), e a passagem de um estado para o seguinte
+depende só de quem vence o próximo ponto. É a estrutura de uma cadeia de Markov.
+
+O que torna essa cadeia calculável é supor que os pontos são independentes e
+identicamente distribuídos (i.i.d.): cada jogador vence os pontos em que saca com
+uma probabilidade fixa, que não muda com o placar nem com o que aconteceu antes.
+Sob essa hipótese, \citeonline{newton2005} obtiveram fórmulas fechadas para a
+chance de vencer um game, um set e uma partida a partir das duas probabilidades de
+ponto no saque, e as compararam com dados do US Open e de Wimbledon de 2002. Um
+dos resultados é que, com pontos i.i.d., a chance de vencer um set, e portanto a
+partida, não depende de quem saca primeiro. Os dados deste trabalho são coerentes
+com isso (\autoref{sec:rotulagem}). A mesma recursão vale a partir de qualquer
+placar intermediário, o que dá a chance de vitória ponto a ponto
+\cite{klaassen2003,barnett2005}; a versão usada aqui está descrita na
+\autoref{sec:modelos}.
+
+Também é sobre esse modelo que \citeonline{morris1977} definiu a importância de um
+ponto: a diferença entre a chance de vencer a partida caso o ponto seja ganho e
+caso seja perdido. A medida deixa claro que os pontos não pesam igual. Um
+\textit{break point} no set final move a previsão muito mais do que um 15-0 no
+primeiro game, e é nesses pontos que um modelo ponto a ponto mais muda de opinião.
+
+A hipótese i.i.d. é uma simplificação, e \citeonline{klaassen2001} a testaram
+diretamente em quase 90 mil pontos de Wimbledon, de 1992 a 1995. A conclusão foi
+que os pontos não são i.i.d.: ganhar um ponto aumenta a chance de o sacador ganhar
+o seguinte, e nos pontos importantes o sacador tem mais dificuldade, com efeitos
+mais fortes entre os jogadores mais fracos. Os desvios, porém, são pequenos, e a
+hipótese continua sendo uma boa aproximação em muitos casos. Esses dois efeitos
+são, em essência, o que as variáveis de momentum e de pressão deste trabalho
+tentam medir (\autoref{sec:variaveis}). O tamanho deles já sugere que o ganho
+possível sobre o modelo de Markov é limitado.
+
+\section{Previsão antes da partida}
+\label{sec:fund_elo}
+
+O modelo de Markov precisa saber com que probabilidade cada jogador vence no
+saque, e a forma mais comum de estimar isso, ou de prever direto o vencedor, é
+olhar o histórico dos jogadores. O sistema Elo \cite{elo1978}, criado para o
+xadrez, dá a cada jogador um \textit{rating} que sobe quando ele vence e cai quando
+perde, na medida da surpresa do resultado: vencer um adversário muito mais forte
+rende mais do que vencer um mais fraco. A diferença entre os \textit{ratings} dá a
+chance de vitória. \citeonline{glickman1999} estendeu a ideia com uma medida da
+incerteza de cada \textit{rating}, grande para quem tem poucas partidas e menor
+conforme o histórico cresce. O fator $K$ decrescente da versão usada neste
+trabalho tem efeito parecido: o \textit{rating} de um jogador novo se move rápido,
+e o de um veterano, devagar.
+
+\citeonline{kovalchik2016} comparou 11 modelos publicados de previsão de partidas
+de tênis em 2.395 partidas do circuito ATP de 2014. Os modelos foram agrupados em
+três famílias: os de regressão; os de pontos, que estimam a probabilidade de ponto
+no saque e a levam ao modelo de Markov; e os de comparação entre pares, como o Elo.
+Os modelos de pontos ficaram atrás do Elo e das casas de apostas. Por isso o Elo é
+a referência natural para a previsão antes da partida, e é assim que ele entra
+neste trabalho: como uma linha fixa de comparação, e não como parte do modelo.
+
+\section{Previsão durante a partida}
+\label{sec:fund_inmatch}
+
+\citeonline{klaassen2003} juntaram as duas coisas. A partir de uma análise de dados
+de Wimbledon, no nível da partida e no do ponto, estimaram a chance de vitória
+antes do jogo e a atualizaram ponto a ponto com a estrutura de Markov.
+\citeonline{barnett2005} propuseram obter a probabilidade de ponto no saque de cada
+jogador combinando as estatísticas de saque dele com as de devolução do
+adversário.
+
+O trabalho mais próximo deste é o de \citeonline{kovalchik2019}, que trata de dois
+problemas dessa abordagem. O primeiro é que as probabilidades de saque estimadas
+antes do jogo nem sempre reproduzem a chance de vitória dada pelo
+\textit{rating}. As autoras calibram esses parâmetros para que o modelo de Markov,
+no início da partida, devolva a probabilidade implícita no Elo. O segundo é que a
+habilidade de cada jogador costuma ser tratada como constante durante a partida.
+Para isso, elas atualizam os parâmetros de saque ponto a ponto com uma regra
+bayesiana empírica, a partir do desempenho observado. Em dados da temporada de
+2017, a atualização reduziu em 28\% o erro da previsão do saque e melhorou em
+quatro pontos percentuais a acurácia da previsão do vencedor, em relação ao modelo
+de habilidade constante.
+
+Este trabalho parte da mesma estrutura, mas muda três coisas. A primeira é o ponto
+de partida: em vez do Elo, todas as partidas começam em 50\%, porque a pergunta é
+quanto se prevê só com o que acontece no jogo, sem saber quem está jogando. A
+segunda é a forma de incorporar o desempenho: em vez de atualizar apenas o saque
+dentro do modelo de Markov, um modelo de aprendizado recebe a previsão do Markov
+junto com variáveis de saque, momentum, pressão, fadiga e ritmo. A terceira é o
+comparador: o Markov com a mesma probabilidade de saque para os dois jogadores,
+que também começa em 50\% e só se move com o placar. Assim, o ganho medido é o
+que as variáveis do jogo acrescentam ao placar.
+
+\section{Avaliação de previsões probabilísticas}
+\label{sec:fund_avaliacao}
+
+Uma previsão de 80\% que não se confirma não está necessariamente errada: se, entre
+todas as vezes em que o modelo diz 80\%, o evento acontece em quatro de cada cinco,
+o modelo está fazendo o que promete. Avaliar previsões probabilísticas exige, por
+isso, medidas que olhem para a probabilidade, e não só para o acerto.
+
+O \textit{Brier score} \cite{brier1950}, proposto para previsões do tempo, é a média
+do quadrado da diferença entre a probabilidade prevista e o resultado, codificado
+como 0 ou 1. Vai de 0, para previsões perfeitas, a 1, e prever sempre 50\% dá
+0,25. A melhor estratégia para minimizá-lo é informar a probabilidade em que se
+acredita: exagerar a confiança ou escondê-la só piora o valor esperado. O
+\textit{log-loss}, a média de $-\log$ da probabilidade dada ao que aconteceu, tem a
+mesma propriedade, mas pune muito mais os erros confiantes e cresce sem limite
+quando o modelo dá probabilidade perto de zero a algo que acontece. A acurácia é
+a mais intuitiva, mas ignora a confiança: dizer 51\% e dizer 99\% contam igual.
+
+A calibração é a coerência entre a probabilidade prevista e a frequência
+observada. \citeonline{niculescu2005} compararam diversos algoritmos de
+aprendizado e mostraram que alguns, como as árvores com \textit{boosting},
+distorcem as probabilidades, afastando-as de 0 e de 1, mesmo quando separam bem
+as classes. A distorção pode ser corrigida depois do treino, com uma função
+sigmoide ajustada sobre a saída do modelo ou com a regressão isotônica, que é mais
+flexível, mas precisa de mais dados para não se ajustar demais. É por isso que a
+calibração do modelo escolhido é verificada antes do teste
+(\autoref{sec:escolha}).
+
+\section{Modelos de aprendizado}
+\label{sec:fund_modelos}
+
+A regressão logística \cite{hastie2009} modela o logit da probabilidade como uma
+combinação linear das variáveis. É simples, tem coeficientes interpretáveis e
+costuma produzir probabilidades bem comportadas. A limitação é que cada variável
+age sempre do mesmo jeito: uma interação, como uma variável que só importa em
+certos placares, precisa ser construída à mão.
+
+O \textit{gradient boosting} \cite{friedman2001} constrói o modelo aos poucos,
+somando árvores de decisão pequenas. Cada nova árvore é ajustada ao gradiente da
+função de perda, isto é, à direção em que a previsão atual mais precisa mudar, e
+entra multiplicada por uma taxa de aprendizado pequena, para que nenhuma árvore
+sozinha domine. O resultado capta interações e efeitos não lineares sem que eles
+sejam especificados. Implementações como o XGBoost \cite{chen2016} e o LightGBM
+\cite{ke2017} tornaram o método prático em bases grandes; o LightGBM, em
+particular, agrupa os valores de cada variável em faixas (histogramas) antes de
+procurar os cortes, o que reduz muito o custo do treino. A flexibilidade tem
+preço: o modelo se ajusta demais com mais facilidade e, como visto acima, nem
+sempre devolve probabilidades calibradas.
