@@ -1,38 +1,63 @@
 % Monografia do TCC - compilar com `tectonic tcc.tex` (ou pdflatex + bibtex no Overleaf).
-% Escrita aos poucos: cada capítulo é preenchido quando a etapa correspondente fecha.
-\documentclass[12pt, oneside, a4paper, english, brazil]{abntex2}
+% Elementos pré-textuais no modelo do CI/UFPB (CI-TEMPLATE-TCC.docx): capa, folha de
+% rosto, ficha, folha de aprovação; corpo em Times 12, espaço 1,5, margens 3/2 cm.
+\documentclass[12pt, oneside, a4paper, chapter=TITLE, english, brazil]{abntex2}
 
 \usepackage{iftex}
+\usepackage{amsmath}
 \ifXeTeX
-  \usepackage{fontspec}
+  \usepackage{unicode-math}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular,
+    BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular,
+    BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setmathfont{texgyretermes-math.otf}
 \else
   \usepackage[T1]{fontenc}
   \usepackage[utf8]{inputenc}
-  \usepackage{lmodern}
+  \usepackage{newtxtext,newtxmath}
+  \usepackage[scaled=.92]{helvet}
 \fi
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{amsmath}
 \usepackage{indentfirst}
 \usepackage[alf]{abntex2cite}
 
 \graphicspath{{../saidas/figuras/}}
 
+% títulos em Times negrito, como no modelo do CI (o padrão do abnTeX2 é sem serifa)
+\renewcommand{\ABNTEXchapterfont}{\rmfamily\bfseries}
+\renewcommand{\ABNTEXchapterfontsize}{\large}
+\renewcommand{\ABNTEXsectionfontsize}{\large}
+
+\addto\captionsbrazil{%
+  \renewcommand{\listfigurename}{Lista de figuras}%
+  \renewcommand{\listadesiglasname}{Lista de abreviaturas}}
+
+% legendas como no modelo do CI: "Figura 1: título", em negrito
+\renewcommand{\ABNTEXcaptiondelim}{: }
+\captionnamefont{\bfseries}
+\captiontitlefont{\bfseries}
+
 \titulo{Predição de resultados em tênis com modelagem ponto a ponto}
 \autor{Rivando Bezerra Cavalcanti Neto}
-\local{João Pessoa}
-\data{2026}
+\local{João Pessoa, PB}
+\data{Dezembro -- 2026}
 \orientador{Prof. Dr. Leonardo Vidal Batista}
-\instituicao{%
-  Universidade Federal da Paraíba
-  \par
-  Centro de Informática
-  \par
-  Engenharia de Computação}
-\tipotrabalho{Trabalho de Conclusão de Curso}
-\preambulo{Trabalho de Conclusão de Curso apresentado ao curso de Engenharia de
-Computação do Centro de Informática da Universidade Federal da Paraíba, como
-requisito parcial para a obtenção do grau de Bacharel em Engenharia de Computação.}
+\preambulo{Monografia apresentada ao curso de Engenharia de Computação do Centro de
+Informática, da Universidade Federal da Paraíba, como requisito para a obtenção do
+grau de Bacharel em Engenharia de Computação.}
+
+\newcommand{\cicabecalho}[1]{%
+  \includegraphics[width=#1]{logo-ci.png}\par
+  CENTRO DE INFORMÁTICA\par
+  UNIVERSIDADE FEDERAL DA PARAÍBA\par}
+
+\newcommand{\membrobanca}[2]{%
+  \vspace{1.3cm}
+  \noindent\rule{.75\textwidth}{0.4pt}\par
+  \noindent #1\par
+  \noindent #2\par}
 
 \makeatletter
 \hypersetup{pdftitle={\@title}, pdfauthor={\@author}, colorlinks=true,
@@ -41,27 +66,96 @@ requisito parcial para a obtenção do grau de Bacharel em Engenharia de Computa
 
 \begin{document}
 \pretextual
-\imprimircapa
-\imprimirfolhaderosto
+
+\begin{capa}
+  \centering
+  \vspace*{3cm}
+  {\sffamily\bfseries\LARGE \imprimirtitulo\par}
+  \vspace{1.5cm}
+  {\large \imprimirautor\par}
+  \vfill
+  \cicabecalho{3.2cm}
+  \vspace{2cm}
+  \imprimirlocal\par
+  \imprimirdata\par
+  \vspace*{1cm}
+\end{capa}
+
+\begin{center}
+  \vspace*{1cm}
+  {\large \imprimirautor\par}
+  \vspace*{\fill}
+  {\LARGE \imprimirtitulo\par}
+\end{center}
+\vspace{0.5cm}
+\noindent\hfill
+\begin{minipage}{.55\textwidth}
+  \SingleSpacing\small
+  \imprimirpreambulo
+
+  \vspace{0.5cm}
+  \noindent Orientador: \imprimirorientador
+\end{minipage}
+\begin{center}
+  \vspace*{\fill}
+  \imprimirlocal\par
+  \imprimirdata\par
+\end{center}
+\cleardoublepage
+
+\begin{fichacatalografica}
+  \vspace*{\fill}
+  \begin{center}
+    \fbox{\begin{minipage}[c][6cm][c]{12cm}
+      \centering Ficha catalográfica: elaborada pela biblioteca do CI.
+    \end{minipage}}
+  \end{center}
+\end{fichacatalografica}
+
+\begin{folhadeaprovacao}
+  \SingleSpacing
+  \begin{center}
+    \small\cicabecalho{2.2cm}
+  \end{center}
+  \vspace{1.5cm}
+  \noindent\sloppy\hyphenpenalty=10000 Trabalho de Conclusão de Curso de Engenharia de Computação intitulado
+  \textbf{\textit{\imprimirtitulo}} de autoria de \imprimirautor, aprovada pela
+  banca examinadora constituída pelos seguintes professores:
+
+  \vspace{0.5cm}
+  \membrobanca{Prof. Dr. Leonardo Vidal Batista (orientador)}{Universidade Federal da Paraíba}
+  \membrobanca{Prof. Dr. \textless Nome do Professor\textgreater}{\textless instituição\textgreater}
+  \membrobanca{Prof. Dr. \textless Nome do Professor\textgreater}{\textless instituição\textgreater}
+
+  \vspace*{\fill}
+  \begin{center}
+    João Pessoa, \rule{1.2cm}{0.4pt} de dezembro de 2026
+
+    \vspace{1.2cm}
+    \scriptsize
+    Centro de Informática, Universidade Federal da Paraíba\\
+    Rua dos Escoteiros, Mangabeira VII, João Pessoa, Paraíba, Brasil CEP: 58058-600\\
+    Fone: +55 (83) 3216 7093 / Fax: +55 (83) 3216 7117
+  \end{center}
+\end{folhadeaprovacao}
 
 \begin{resumo}
-  Este trabalho investiga quanto do resultado de uma partida de tênis profissional
-  se consegue prever ponto a ponto começando de 50\%, sem saber quem está jogando,
+  Este trabalho investiga quanto do resultado de uma partida de tênis se
+  consegue prever ponto a ponto, partindo de 50\% e sem saber quem está jogando,
   e se o modo como os pontos são jogados acrescenta informação ao placar. Foram
-  usadas 3.255 partidas do circuito masculino, de 2020 a 2026, do Match Charting
-  Project, cuja notação foi decodificada e validada. A partir dela, foram
-  construídas variáveis de saque, momentum, pressão, fadiga e ritmo que, em cada
-  ponto, usam apenas os pontos anteriores. Uma regressão logística e um
-  \textit{gradient boosting} foram treinados de forma simétrica entre os
-  jogadores, para começar em 50\%, e comparados a um modelo de Markov baseado só
-  no placar e ao sistema Elo, com partição cronológica e um conjunto de teste
-  usado uma única vez. O \textit{gradient boosting} reduziu o \textit{Brier score}
-  em 7,5\% em relação ao Markov (intervalo de 95\% entre 5,2\% e 9,8\%), acima do
-  critério de 5\% fixado antes do teste. Quase todo o ganho, porém, vem de usar
-  melhor o placar: o mesmo modelo só com as variáveis de placar reduz o erro em
-  6,4\%, e as variáveis do jogo acrescentam cerca de 1,2\%, sem significância
-  estatística. O ganho sobre o Markov é nulo no início, chega a 16\% entre 60\% e
-  70\% da partida, e o modelo supera o Elo depois de cerca de um terço do jogo.
+  usadas 3.255 partidas masculinas de 2020 a 2026 do Match Charting Project e
+  construídas variáveis de saque, momentum,
+  pressão, fadiga e ritmo que usam apenas os pontos anteriores. Uma regressão
+  logística e um \textit{gradient boosting}, simétricos entre os jogadores, foram
+  comparados a um modelo de Markov só com o placar e ao Elo, com partição
+  cronológica e um conjunto de teste usado uma única vez. O \textit{gradient
+  boosting} reduziu o \textit{Brier score} em 7,5\% em relação ao Markov (IC
+  de 95\%: 5,2\% a 9,8\%), acima do critério de 5\% fixado antes do teste.
+  Quase todo o ganho vem de usar melhor o placar: o mesmo modelo só com o
+  placar reduz o erro em 6,4\%, e as do jogo acrescentam
+  1,2\%, sem significância estatística. O ganho sobre o Markov é nulo no início e
+  chega a 16\% entre 60\% e 70\% da partida; o Elo é superado após cerca de
+  um terço do jogo.
 
   \vspace{\onelineskip}
   \noindent
@@ -71,24 +165,22 @@ requisito parcial para a obtenção do grau de Bacharel em Engenharia de Computa
 
 \begin{resumo}[Abstract]
   \begin{otherlanguage*}{english}
-    This work investigates how much of the outcome of a professional tennis match
-    can be predicted point by point starting from 50\%, without knowing who is
-    playing, and whether the way points are played adds information to the
-    score. It uses 3,255 men's matches from 2020 to 2026 from the Match Charting
-    Project, whose notation was decoded and validated. From it, serve, momentum,
-    pressure, fatigue and rhythm features were built so that, at each point, they
-    use only the previous points. A logistic regression and a gradient boosting
-    model were trained symmetrically between the players, so that both start at
-    50\%, and compared with a score-only Markov model and the Elo rating system,
-    using a chronological split and a test set used only once. Gradient boosting
-    reduced the Brier score by 7.5\% relative to the Markov model (95\% interval
-    from 5.2\% to 9.8\%), above the 5\% criterion set before the test. Almost all
-    of the gain, however, comes from making better use of the score: the same
-    model with score features only reduces the error by 6.4\%, and the in-play
-    features add about 1.2\%, which is not statistically significant. The gain
-    over the Markov model is null at the start, reaches 16\% between 60\% and 70\%
-    of the match, and the model outperforms Elo after about one third of the
-    match.
+    This work investigates how much of the outcome of a tennis match can
+    be predicted point by point, starting from 50\% and without knowing who is
+    playing, and whether the way points are played adds information to the score.
+    It uses 3,255 men's matches from 2020 to 2026 from the Match Charting Project
+    to build serve, momentum, pressure,
+    fatigue and rhythm features that use only previous points. A logistic
+    regression and a gradient boosting model, symmetric between players, were
+    compared with a score-only Markov model and with Elo, using a chronological
+    split and a test set used only once. Gradient boosting reduced the Brier score
+    by 7.5\% relative to the Markov model (95\% CI: 5.2\% to 9.8\%),
+    above the 5\% criterion set before the test. Almost all of the gain
+    comes from making better use of the score: the same model with score features
+    only reduces the error by 6.4\%, and the in-play features add 1.2\%,
+    which is not statistically significant. The gain over the Markov model is null
+    at the start and reaches 16\% between 60\% and 70\% of the match; the model
+    outperforms Elo after about one third of the match.
 
     \vspace{\onelineskip}
     \noindent
@@ -103,6 +195,13 @@ requisito parcial para a obtenção do grau de Bacharel em Engenharia de Computa
 \pdfbookmark[0]{\listtablename}{lot}
 \listoftables*
 \cleardoublepage
+
+\begin{siglas}
+  \item[ATP] \textit{Association of Tennis Professionals}
+  \item[IC] Intervalo de confiança
+  \item[MCP] \textit{Match Charting Project}
+\end{siglas}
+
 \pdfbookmark[0]{\contentsname}{toc}
 \tableofcontents*
 \cleardoublepage
