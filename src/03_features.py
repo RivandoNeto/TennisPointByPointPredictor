@@ -113,8 +113,8 @@ def estado_placar(d):
     return f
 
 
-def features_moveis(d, est):
-    """Momentum, fadiga, ritmo, saque e pressão — tudo deslocado em um ponto."""
+def indicadores(d, est):
+    """Indicadores de cada ponto (sem deslocamento) que as janelas resumem."""
     venceu1 = (d.PtWinner == '1')
     # o erro é de quem perdeu o ponto
     erro = d.desfecho.isin(['erro_forcado', 'erro_nao_forcado'])
@@ -141,7 +141,12 @@ def features_moveis(d, est):
     # pressão: aproveitamento nos pontos apertados disputados até aqui
     ap = est.f_apertado.astype(bool)
     base['press_j1'] = np.where(ap, venceu1, np.nan)
+    return base
 
+
+def features_moveis(d, est):
+    """Momentum, fadiga, ritmo, saque e pressão — tudo deslocado em um ponto."""
+    base = indicadores(d, est)
     curta = por_partida(base, ['pt_j1'], JANELA_CURTA)
     longa = por_partida(base, ['rally', 'rali_longo', 'rede_j1', 'rede_j2'], JANELA_LONGA)
     acum = por_partida(base, [c for c in base.columns if c.startswith(('sq_', 'press_'))])
