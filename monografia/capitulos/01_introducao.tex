@@ -1,33 +1,32 @@
 \chapter{Introdução}
 \label{cap:introducao}
 
-Quem assiste a uma partida de tênis está sempre fazendo uma previsão: quem abriu
-uma quebra no terceiro set provavelmente vence, quem salvou três \textit{break
-points} seguidos parece embalado. Transmissões esportivas mostram essa previsão em
-forma de probabilidade de vitória atualizada a cada ponto, equipes técnicas a usam
-para entender em que momentos uma partida se decide, e mercados de apostas ao vivo
-dependem dela. Em todos esses casos, a pergunta é a mesma: dado o que já
-aconteceu, qual a chance de cada jogador vencer?
+A estimativa em tempo real da probabilidade de vitória em eventos esportivos
+encontra aplicação direta em transmissões, no suporte à decisão de equipes
+técnicas e nos mercados de apostas ao vivo. No tênis, esse problema traduz-se em
+estimar, a cada ponto, a probabilidade de cada jogador vencer a partida a partir
+da configuração do placar e dos eventos já observados.
 
-O tênis é um esporte especialmente adequado para essa pergunta. O placar é
+O tênis é particularmente adequado a esse problema. O placar é
 hierárquico, com pontos formando games, games formando sets e sets formando a
-partida, e a situação de um jogo em qualquer momento cabe em poucos números. Isso
-permite calcular a chance de vitória a partir do placar de forma exata, com um
+partida, e o estado da partida em qualquer instante é descrito por poucas variáveis.
+Essa estrutura permite calcular a probabilidade de vitória a partir do placar de forma exata, com um
 modelo de Markov, desde que se saiba com que probabilidade cada jogador vence os
 pontos em que saca \cite{newton2005,klaassen2003}. A maior parte dos trabalhos da
-área estima essas probabilidades a partir do histórico dos jogadores, e por isso a
-previsão já começa inclinada para o favorito \cite{kovalchik2019}.
+área estima essas probabilidades a partir do histórico dos jogadores, de modo que a
+estimativa inicial já incorpora o favoritismo \cite{kovalchik2019}.
 
-Este trabalho faz uma pergunta diferente. Começando de 50\%, sem saber quem está
-jogando, quanto do resultado se consegue antecipar só com o que acontece na
-partida, e como essa previsão melhora ao longo do jogo? Separar o que vem do jogo
-do que vem do histórico ajuda a entender quanto informação a própria partida
-carrega. A pergunta tem uma versão mais fina, que é a central aqui: além do
-placar, o modo como os pontos são jogados (a qualidade do saque, a sequência
-recente de pontos, o desempenho nos pontos de pressão, o tamanho dos ralis)
-acrescenta alguma coisa à previsão?
+Este trabalho investiga uma questão diferente: partindo de 50\%, sem informação
+sobre os jogadores, quanto do resultado pode ser antecipado apenas com o que
+ocorre na partida, e como essa estimativa evolui ao longo do jogo? Separar a
+informação proveniente da partida daquela proveniente do histórico permite
+quantificar quanto a própria partida informa sobre o resultado. A questão central
+é mais específica: além do placar, a forma como os pontos são disputados (a
+qualidade do saque, a sequência recente de pontos, o desempenho nos pontos de
+pressão, a duração dos ralis) agrega ganho preditivo estatisticamente
+significativo à modelagem?
 
-Para responder, foi usado o Match Charting Project \cite{sackmann_mcp}, uma base
+Para respondê-la, foi utilizado o Match Charting Project \cite{sackmann_mcp}, uma base
 em que voluntários anotam cada ponto de partidas profissionais com o detalhe de
 cada golpe. O recorte é o circuito masculino de 2020 a maio de 2026, com cerca de
 3,3 mil partidas e 536 mil pontos.
@@ -37,8 +36,8 @@ cada golpe. O recorte é o circuito masculino de 2020 a maio de 2026, com cerca 
 
 O objetivo geral é construir e avaliar um modelo que estime, a cada ponto, a
 probabilidade de vitória numa partida de tênis profissional começando de 50\% e
-usando apenas o que acontece na partida, e medir quanto ele acrescenta ao que o
-placar sozinho já diz.
+usando apenas o que ocorre na partida, e quantificar o seu ganho preditivo em
+relação à informação contida apenas no placar.
 
 Os objetivos específicos são:
 
@@ -69,7 +68,8 @@ O \autoref{cap:fundamentacao} apresenta a modelagem do placar como cadeia de
 Markov, os sistemas de \textit{rating}, os trabalhos de previsão durante a
 partida e as medidas de avaliação. O \autoref{cap:metodologia} descreve as bases,
 a limpeza, as variáveis, os modelos e o protocolo de avaliação. O
-\autoref{cap:resultados} traz o teste da hipótese, a evolução da previsão ao
-longo da partida e a contribuição de cada grupo de variáveis. O
-\autoref{cap:conclusao} resume as respostas, as limitações e as possibilidades de
+\autoref{cap:resultados} apresenta o teste da hipótese, a evolução da previsão
+ao longo da partida, a contribuição de cada grupo de variáveis e análises
+complementares realizadas após o teste. O \autoref{cap:conclusao} sintetiza os
+resultados, as limitações e as possibilidades de
 continuação.

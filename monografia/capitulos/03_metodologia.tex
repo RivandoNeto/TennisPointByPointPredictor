@@ -19,28 +19,28 @@ profundidade da bola e a forma como o ponto terminou. O recorte usado é o
 circuito masculino de janeiro de 2020 a maio de 2026: 3.337 partidas e 547.478
 pontos no arquivo bruto.
 
-Antes de qualquer limpeza, foi feito um diagnóstico só para medir os problemas da
-base. Ela se mostrou mais limpa do que o esperado. Uma única partida foi
+Antes da limpeza, foi realizado um diagnóstico para quantificar os problemas da
+base, que apresentou menos inconsistências do que o esperado. Uma única partida foi
 descartada, porque a linha dela no arquivo de metadados tinha 13 campos em vez de
 15, o que deslocava as colunas. Restaram 3.336 partidas e 547.009 pontos. O
-arquivo de pontos também não vem ordenado pelo número do ponto, então toda
+arquivo de pontos também não está ordenado pelo número do ponto, então toda
 leitura passa por uma ordenação explícita dentro de cada partida.
 
-O achado mais importante desta fase foi sobre o placar. A coluna de pontos do
+O achado mais relevante desta fase refere-se ao placar. A coluna de pontos do
 game é anotada na ótica de quem saca, e não do jogador 1. Lida como se fosse do
 jogador 1, o placar divergia do vencedor do ponto em 41,82\% dos casos; com a
-correção, a divergência caiu para 0,02\%. É um erro que não interrompe nenhum
+correção, a divergência caiu para 0,02\%. Trata-se de um erro silencioso, que não interrompe o
 processamento, mas comprometeria todas as variáveis derivadas do placar.
 
-Duas limitações da base ficam registradas. A primeira é o ruído da anotação
+Duas limitações da base devem ser registradas. A primeira é o ruído da anotação
 manual. Apenas uma partida aparece anotada duas vezes de forma independente
 (Hurkacz x Kyrgios, Masters do Canadá de 2022, 204 pontos). Entre as duas versões,
 o vencedor do ponto coincide em 99,51\% dos casos e o placar em 100\%; o que muda
 é o nível de detalhe, já que uma das cópias registra a profundidade da bola e a
-outra não. Isso é um bom indício para o que interessa ao trabalho, mas não é uma
-medida de ruído: para isso seria preciso uma dupla anotação controlada, que a base
+outra não. O resultado é um indício favorável para as informações usadas neste trabalho,
+mas não constitui uma medida de ruído: para isso seria preciso uma dupla anotação controlada, que a base
 não oferece. A segunda é o viés de seleção. Dos 66 anotadores, cinco fizeram
-82,4\% das partidas, e são eles que escolhem quais partidas anotar. Além disso, o
+82,4\% das partidas, e cabe a eles a escolha das partidas anotadas. Além disso, o
 software do projeto calcula o placar a partir do vencedor de cada ponto, de modo
 que a concordância entre os dois prova a integridade estrutural da base, mas não
 a exatidão de cada anotação.
@@ -88,12 +88,12 @@ O vencedor de cada partida é o vencedor do último ponto anotado, aceito apenas
 quando esse ponto era \textit{match point} de quem o venceu. A primeira versão da
 regra só conferia a contagem de sets, e o cruzamento com a ATP mostrou que isso
 deixava passar abandonos: em Dimitrov x Sinner, em Wimbledon 2025, Dimitrov
-vencia por dois sets a zero quando abandonou, e a partida tinha ficado como
+vencia por dois sets a zero quando abandonou, e a partida havia sido rotulada como
 vitória dele. Partidas cujo último ponto não é \textit{match point} estão
-truncadas, por abandono ou anotação interrompida, e foram descartadas. Saíram 81
-partidas, e a base final tem 3.255 partidas e 535.697 pontos.
+truncadas, por abandono ou anotação interrompida, e foram descartadas. Foram descartadas 81
+partidas, e a base final contém 3.255 partidas e 535.697 pontos.
 
-Cada ponto vira uma linha, sempre na ótica do jogador 1, e o rótulo é 1 se ele
+Cada ponto corresponde a uma linha, sempre na ótica do jogador 1, e o rótulo é 1 se ele
 venceu a partida. No MCP, o jogador 1 é sempre quem saca primeiro, o que é
 decidido por sorteio. Ele vence 51,37\% das partidas, com intervalo de confiança
 de 95\% entre 49,65\% e 53,08\%, o que não se distingue de 50\%. Assim, o rótulo
@@ -102,30 +102,64 @@ não carrega vantagem de um jogador sobre o outro.
 \section{Variáveis}
 \label{sec:variaveis}
 
-Foram construídas 33 variáveis. As 19 primeiras descrevem o placar antes da
-disputa do ponto: sets, games e pontos de cada jogador e suas diferenças, quem
-saca, se o game é \textit{tiebreak}, situações de \textit{break point},
-\textit{set point} e \textit{match point}, o número do ponto e o formato da
-partida. As demais tentam capturar o que acontece no jogo:
+Foram construídas 33 variáveis, listadas na \autoref{tab:variaveis}. As 19
+primeiras descrevem o estado do placar antes da disputa do ponto. As 14 restantes
+procuram representar a forma como os pontos vêm sendo disputados, em cinco
+famílias: momentum, fadiga, ritmo, saque e pressão. As taxas de saque de cada
+jogador são calculadas apenas sobre os pontos em que ele sacou, e a de pressão,
+apenas sobre os pontos apertados (\textit{break points}, \textit{tiebreak} e
+40-40 em diante). Além das 33 variáveis, os modelos de aprendizado recebem o
+logit da probabilidade do modelo de Markov (\autoref{sec:modelos}).
 
-\begin{itemize}
-  \item \textbf{momentum}: fração dos últimos 20 pontos vencida pelo jogador 1;
-  \item \textbf{fadiga e ritmo}: tamanho médio do rali, fração de ralis com mais de
-        cinco golpes e erros na rede de cada jogador, nos últimos 30 pontos;
-  \item \textbf{saque}: primeiro saque dentro, aces, duplas faltas e pontos
-        vencidos no saque, acumulados na partida para cada jogador;
-  \item \textbf{pressão}: aproveitamento do jogador 1 nos pontos apertados
-        (\textit{break points}, \textit{tiebreak} e 40-40 em diante).
-\end{itemize}
+\begin{table}[htb]
+  \centering
+  \caption{Variáveis preditoras}
+  \label{tab:variaveis}
+  \small
+  \begin{tabular}{p{1.8cm}p{8.4cm}rl}
+    \toprule
+    Família & Variável & Qtd. & Janela \\
+    \midrule
+    Placar   & Sets, games e pontos no game de cada jogador & 6 & -- \\
+             & Diferenças de sets, de games e de pontos no game (jogador 1 menos jogador 2) & 3 & -- \\
+             & Jogador 1 saca & 1 & -- \\
+             & \textit{Tiebreak} em andamento & 1 & -- \\
+             & \textit{Break point}, \textit{set point} e \textit{match point} a favor de cada jogador & 6 & -- \\
+             & Número do ponto na partida & 1 & -- \\
+             & Formato (melhor de 3 ou de 5 sets) & 1 & -- \\
+    \midrule
+    Momentum & Fração dos pontos vencidos pelo jogador 1 & 1 & 20 pontos \\
+    Fadiga   & Tamanho médio do rali, em golpes & 1 & 30 pontos \\
+             & Fração dos pontos encerrados por erro na rede de cada jogador & 2 & 30 pontos \\
+    Ritmo    & Fração de ralis com mais de cinco golpes & 1 & 30 pontos \\
+    Saque    & Taxas de primeiro saque dentro, de aces, de duplas faltas e de pontos vencidos no saque, de cada jogador & 8 & acumulada \\
+    Pressão  & Fração dos pontos apertados vencidos pelo jogador 1 & 1 & acumulada \\
+    \midrule
+             & Total & 33 & \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize Fonte: elaborada pelo autor.
+\end{table}
 
-O cuidado principal foi impedir que uma variável enxergue o futuro. Toda média
-móvel ou acumulada é deslocada em um ponto dentro da partida, de forma que a
-variável do ponto $k$ resume apenas os pontos $1, \dots, k-1$. O estado do placar
-não é deslocado, porque já descreve a situação anterior ao ponto. Um teste
-automatizado verifica essa garantia em partidas reais da base: alterar o vencedor
-de um ponto não pode mudar nenhuma variável daquele ponto nem dos anteriores. Por
-causa do deslocamento, as variáveis de janela ficam vazias no primeiro ponto, e as
-de saque de um jogador só existem depois do primeiro game de saque dele.
+As janelas de 20 e 30 pontos equivalem a cerca de três e cinco games, já que a
+base tem em média 6,2 pontos por game. A janela do momentum é mais curta para
+representar a sequência recente de pontos; as de fadiga e de ritmo são mais
+longas para reduzir o ruído de eventos pouco frequentes, como os erros na rede.
+Os dois valores foram fixados na construção das variáveis, sem ajuste aos dados,
+e a sensibilidade dos resultados a essa escolha é avaliada na
+\autoref{sec:res_janelas}.
+
+O requisito metodológico central na construção das variáveis foi evitar o
+vazamento de dados (\textit{data leakage}), garantindo que cada variável utilize
+apenas informação disponível antes da disputa do ponto. Toda média móvel ou
+acumulada é deslocada em um ponto dentro da partida, de forma que a variável do
+ponto $k$ resume apenas os pontos $1, \dots, k-1$. O estado do placar não é
+deslocado, porque já descreve a situação anterior ao ponto. Um teste automatizado
+verifica essa garantia em partidas reais da base: alterar o vencedor de um ponto
+não pode modificar nenhuma variável daquele ponto nem dos anteriores. Em
+consequência do deslocamento, as variáveis de janela são indefinidas no primeiro
+ponto, e as de saque de um jogador só passam a existir após o primeiro game de
+saque dele.
 
 \section{Partição cronológica}
 \label{sec:particao}
@@ -154,13 +188,13 @@ teste é usado uma única vez, no fim, para avaliar a hipótese.
 \section{Modelos}
 \label{sec:modelos}
 
-A pergunta do trabalho é quanto se consegue prever começando de 50\%, sem saber
-quem está jogando, e como essa previsão melhora ao longo da partida. Os modelos
-abaixo respondem a partes diferentes dessa pergunta.
+A questão do trabalho é quanto se consegue prever partindo de 50\%, sem
+informação sobre os jogadores, e como essa previsão evolui ao longo da partida. Os
+modelos a seguir respondem a partes diferentes dessa questão.
 
 \subsection{Modelo de Markov baseado no placar}
 
-O primeiro usa só o placar. Supõe-se que cada ponto é vencido pelo sacador com a
+O primeiro modelo utiliza apenas o placar. Supõe-se que cada ponto é vencido pelo sacador com a
 mesma probabilidade $p$, qualquer que seja o sacador
 \cite{klaassen2003,barnett2005}. Com $q = 1 - p$, a chance de o sacador vencer
 um game a partir de 0-0 é
@@ -171,8 +205,8 @@ em que o último termo corresponde a chegar ao 40-40 e vencer a partir dali. O
 mesmo raciocínio, aplicado de forma recursiva, leva do game ao \textit{tiebreak},
 ao set e à partida, e dá a chance exata de o jogador 1 vencer a partir de qualquer
 placar. O valor $p = 0{,}6424$ é a fração de pontos vencidos pelo sacador no
-treino. Como os dois jogadores têm o mesmo $p$, o modelo começa em exatamente
-50\% e só se move com o placar. O formato do set final segue o metadado do MCP
+treino. Como os dois jogadores têm o mesmo $p$, o modelo parte de exatamente
+50\% e varia apenas com o placar. O formato do set final segue o metadado do MCP
 (\textit{tiebreak} até 7 ou até 10, set sem \textit{tiebreak} e o formato do Next
 Gen Finals).
 
@@ -187,17 +221,17 @@ Depois de cada partida, o rating muda em $K (S - P)$, em que $S$ é 1 para vitó
 0 para derrota e $K = 250/(n + 5)^{0{,}4}$ diminui com o número $n$ de partidas já
 disputadas pelo jogador. O histórico começa em 2010 e inclui circuito principal,
 \textit{qualifying} e \textit{challengers}; walkovers não contam. Para cada partida
-do MCP, usa-se o rating de imediatamente antes dela. O Elo sabe quem está jogando,
-então não começa em 50\%: no desenho deste trabalho ele não entra no modelo e serve
+do MCP, usa-se o rating de imediatamente antes dela. O Elo incorpora a identidade dos
+jogadores e, portanto, não parte de 50\%: no desenho deste trabalho ele não entra no modelo e serve
 como referência fixa ao longo da partida.
 
 \subsection{Regressão logística começando em 50\%}
 
 O terceiro é uma regressão logística sobre as 33 variáveis, que recebe também o
-logit do Markov como entrada. Assim, ela parte do que o placar já diz e a pergunta
-passa a ser se as variáveis do jogo acrescentam alguma coisa.
+logit do Markov como entrada. Assim, o modelo parte da informação contida no placar, e a
+questão passa a ser se as variáveis do jogo agregam ganho preditivo a ela.
 
-Para que o modelo comece em 50\% sem saber quem joga, cada ponto do treino aparece
+Para que o modelo parta de 50\% sem informação sobre os jogadores, cada ponto do treino aparece
 duas vezes: na ótica do jogador 1 e espelhado, com os jogadores trocados e o
 rótulo invertido. Na previsão, usa-se a média
 \begin{equation}
@@ -208,16 +242,17 @@ que $\hat{p}(x) + \hat{p}(\tilde{x}) = 1$: o modelo trata os dois jogadores da
 mesma forma. Os valores ausentes são preenchidos com a média do treino espelhado,
 que é simétrica e por isso não quebra essa propriedade. As frações que dizem
 respeito só ao jogador 1 (se ele saca, o momentum e o aproveitamento em pontos de
-pressão) entram centradas em 0,5, para que espelhar seja só trocar o sinal. Com
-$1 - x$, o último dígito binário às vezes muda, e num modelo de árvores isso basta
-para um ponto cair do outro lado de um corte.
+pressão) entram centradas em 0,5, para que espelhar seja só trocar o sinal. Com a
+transformação $1 - x$, o arredondamento em ponto flutuante pode alterar o último
+bit do valor, o que, num modelo de árvores, basta para deslocar um ponto para o
+outro lado de um limiar de divisão.
 
 O ajuste dá o mesmo peso a cada partida, como na avaliação
 (\autoref{sec:avaliacao}): cada ponto pesa o inverso do número de pontos da sua
-partida. Contando pontos, as partidas longas, que costumam ser as mais
-equilibradas, dominam o ajuste, e o modelo fica tímido nas partidas que se
-decidem mais cedo (\autoref{cap:resultados}). O total de pontos entra só como
-peso no treino, nunca como variável, então não vaza para a previsão.
+partida. Com peso por ponto, as partidas longas, que costumam ser as mais
+equilibradas, dominam o ajuste, e o modelo subestima a confiança nas partidas
+decididas mais cedo (\autoref{cap:resultados}). O total de pontos entra só como
+peso no treino, nunca como variável e, portanto, não introduz vazamento na previsão.
 
 Para separar o ganho das variáveis do jogo do ganho de apenas ajustar a escala do
 Markov, também é avaliado um Markov recalibrado: a mesma regressão, mas tendo o
@@ -226,11 +261,11 @@ logit do Markov como única entrada.
 \subsection{\textit{Gradient boosting} começando em 50\%}
 
 O \textit{gradient boosting} \cite{friedman2001} soma árvores de decisão pequenas,
-cada uma corrigindo o erro das anteriores, e capta interações entre as variáveis
-sem que elas precisem ser definidas à mão. Isso importa aqui porque as variáveis
-iguais para os dois jogadores, como o tamanho médio do rali, não favorecem nenhum
-dos lados: só podem agir em interação com o placar, deixando o modelo mais ou
-menos confiante. Na regressão logística, elas ficam com coeficiente nulo.
+cada uma corrigindo o erro das anteriores, e captura interações entre as variáveis
+sem que precisem ser especificadas explicitamente. Essa propriedade é relevante
+porque as variáveis simétricas entre os jogadores, como o tamanho médio do rali, não favorecem nenhum
+dos lados: só podem atuar em interação com o placar, modulando a confiança do
+modelo. Na regressão logística, elas ficam com coeficiente nulo.
 
 Foi usada a implementação \texttt{HistGradientBoostingClassifier} do
 \textit{scikit-learn}, baseada em histogramas como o LightGBM \cite{ke2017}, com
@@ -279,7 +314,7 @@ sobre os pontos e os seus espelhos. Cada uma foi ajustada em metade das partidas
 da validação e medida na outra metade, e vice-versa, e só seria adotada se o
 intervalo de 95\% do ganho ficasse acima de zero.
 
-Para medir quanto cada grupo de variáveis acrescenta, o modelo escolhido é
+Para quantificar a contribuição de cada grupo de variáveis, o modelo escolhido é
 retreinado sem cada família (saque, momentum, pressão, fadiga e ritmo) e também só
 com as variáveis de placar. A escolha (tipo de modelo, hiperparâmetros e
 calibração) foi registrada num arquivo versionado antes de o teste ser aberto, e o
@@ -291,9 +326,61 @@ teste é usado uma única vez.
 A hipótese H1 é que o modelo com as variáveis do jogo começando em 50\% (o
 escolhido na validação, \autoref{sec:escolha}) reduz o \textit{Brier score} em
 pelo menos 5\% em relação ao Markov baseado no placar, no conjunto de teste,
-considerando a partida inteira e peso igual por partida. Vale a estimativa da
-redução, com o intervalo de confiança apresentado junto. O critério foi fixado
+considerando a partida inteira e peso igual por partida. O critério se aplica
+à estimativa pontual da redução, apresentada com o respectivo intervalo de
+confiança. O critério foi fixado
 antes de o teste ser usado. A comparação com o Markov recalibrado, com o mesmo
 modelo treinado só com as variáveis de placar e as curvas por décimo da partida
-são apresentadas junto, como resultados secundários, para mostrar quanto do ganho
-vem só de usar melhor o placar e em que momento do jogo ele aparece.
+são apresentadas como resultados secundários, para mostrar quanto do ganho decorre
+apenas do melhor aproveitamento do placar e em que momento do jogo ele surge.
+
+\section{Análises complementares}
+\label{sec:complementares}
+
+Após o teste, foram realizadas quatro análises complementares, de caráter
+exploratório. Elas não alteram o modelo avaliado nem o critério da H1, e os
+resultados obtidos no teste devem ser lidos como descritivos, pois o conjunto já
+havia sido utilizado.
+
+A primeira avalia a sensibilidade às janelas das variáveis do jogo. O modelo
+escolhido é retreinado com janelas de 10, 20, 30 e 50 pontos, iguais para todas
+as famílias, e comparado na validação com a combinação original de 20 e 30
+pontos.
+
+A segunda trata da sobreposição entre as variáveis do jogo e o placar. Parte
+delas é, em grande medida, função do próprio placar: a fração dos últimos 20
+pontos vencida pelo jogador 1, por exemplo, corresponde ao saldo de pontos nesse
+intervalo, e os pontos vencidos no saque, os aces, as duplas faltas e os erros na
+rede também se convertem diretamente em pontos. Para isolar a forma como os
+pontos são disputados, cada indicador foi substituído pela sua evolução na
+partida,
+\begin{equation}
+  r_v(k) = \bar{v}_{[k-w,\;k-1]} - \bar{v}_{[k-2w,\;k-w-1]},
+\end{equation}
+em que $\bar{v}_{I}$ é a taxa do indicador $v$ nos pontos do intervalo $I$ (nas
+variáveis de saque e de pressão, apenas nos pontos de saque do jogador ou nos
+pontos apertados contidos no intervalo). Valores positivos indicam que a taxa
+aumentou nos últimos $w$ pontos em relação aos $w$ anteriores. A razão entre as
+duas taxas, alternativa natural, seria indefinida com frequência: no treino, a
+janela anterior de 30 pontos não contém nenhum ace do jogador 1 em 36,7\% dos
+casos, nem nenhuma dupla falta em 63,5\%. O modelo com variáveis relativas usa as
+19 variáveis de placar, as 14 relativas, com a mesma janela $w$ para todas, e o
+logit do Markov, com os mesmos hiperparâmetros do modelo escolhido. O valor de
+$w$ (10, 20, 30 ou 50 pontos) é escolhido na validação, e o modelo resultante é
+medido uma única vez no teste.
+
+A terceira estima a importância de cada variável no modelo escolhido por meio de
+valores SHAP (\textit{SHapley Additive exPlanations}) \cite{lundberg2017}, que
+decompõem cada previsão, em log-odds, em contribuições aditivas das variáveis.
+Para modelos de árvores, esses valores são calculados de forma exata pelo
+algoritmo TreeSHAP \cite{lundberg2020}. A importância de uma variável é a média do
+valor absoluto da sua contribuição nos pontos da validação, com peso igual por
+partida; a de uma família é a média do valor absoluto da soma das contribuições
+das suas variáveis. Os valores referem-se ao modelo ajustado sobre o treino
+espelhado, aplicado na ótica do jogador 1.
+
+A quarta é uma referência sem parâmetros para a acurácia: em cada ponto, prevê-se
+a vitória de quem está à frente no placar, comparando primeiro os sets, depois os
+games do set em andamento e, por fim, os pontos do game. Quando o placar está
+rigorosamente empatado, a previsão é um sorteio, e a acurácia considerada é a
+esperada, de 0,5.

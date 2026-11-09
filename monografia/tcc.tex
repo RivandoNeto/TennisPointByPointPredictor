@@ -142,7 +142,7 @@ grau de Bacharel em Engenharia de Computação.}
 \begin{resumo}
   Este trabalho investiga quanto do resultado de uma partida de tênis se
   consegue prever ponto a ponto, partindo de 50\% e sem saber quem está jogando,
-  e se o modo como os pontos são jogados acrescenta informação ao placar. Foram
+  e se a forma como os pontos são disputados agrega informação ao placar. Foram
   usadas 3.255 partidas masculinas de 2020 a 2026 do Match Charting Project e
   construídas variáveis de saque, momentum,
   pressão, fadiga e ritmo que usam apenas os pontos anteriores. Uma regressão
@@ -151,8 +151,8 @@ grau de Bacharel em Engenharia de Computação.}
   cronológica e um conjunto de teste usado uma única vez. O \textit{gradient
   boosting} reduziu o \textit{Brier score} em 7,5\% em relação ao Markov (IC
   de 95\%: 5,2\% a 9,8\%), acima do critério de 5\% fixado antes do teste.
-  Quase todo o ganho vem de usar melhor o placar: o mesmo modelo só com o
-  placar reduz o erro em 6,4\%, e as do jogo acrescentam
+  Quase todo o ganho decorre do melhor aproveitamento do placar: o mesmo modelo
+  só com o placar reduz o erro em 6,4\%, e as variáveis do jogo agregam
   1,2\%, sem significância estatística. O ganho sobre o Markov é nulo no início e
   chega a 16\% entre 60\% e 70\% da partida; o Elo é superado após cerca de
   um terço do jogo.
@@ -200,6 +200,7 @@ grau de Bacharel em Engenharia de Computação.}
   \item[ATP] \textit{Association of Tennis Professionals}
   \item[IC] Intervalo de confiança
   \item[MCP] \textit{Match Charting Project}
+  \item[SHAP] \textit{SHapley Additive exPlanations}
 \end{siglas}
 
 \pdfbookmark[0]{\contentsname}{toc}
