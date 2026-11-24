@@ -369,3 +369,30 @@ ponto percentual em nenhum décimo, em qualquer direção. Em termos de acerto,
 portanto, os modelos pouco diferem de seguir o placar: o ganho medido pelo
 \textit{Brier score} decorre da estimativa da probabilidade associada à vantagem,
 e não da escolha do favorito.
+
+\subsection{Matrizes de confusão}
+\label{sec:res_confusao}
+
+\begin{figure}[!htb]
+  \centering
+  \caption{Matrizes de confusão do \textit{gradient boosting} com classes definidas
+  pelo favorito do Elo, conjunto de teste}
+  \label{fig:pos_confusao}
+  \includegraphics[width=0.9\textwidth]{pos_confusao.pdf}
+  \par\smallskip\footnotesize Fonte: elaborada pelo autor.
+\end{figure}
+
+A \autoref{fig:pos_confusao} apresenta as matrizes de confusão do
+\textit{gradient boosting} nas 744 partidas do teste, das quais 530 foram vencidas
+pelo favorito do Elo e 214 pelo azarão. O Elo, constante durante a partida,
+aponta sempre o favorito e, portanto, acerta as 530 primeiras e erra todas as 214
+restantes. O modelo, que parte de 0,50 sem conhecer os jogadores, prevê
+corretamente 54,7\% das vitórias do azarão com 25\% da partida disputada, 76,2\%
+com metade e 79,0\% com três quartos; no mesmo percurso, a proporção de vitórias
+do favorito previstas corretamente passa de 73,0\% para 82,6\% e 90,9\%. A
+acurácia dessas previsões, de 67,7\%, 80,8\% e 87,5\%, não coincide com a da
+\autoref{fig:teste_acc}, que considera todos os pontos de cada décimo, e não um
+único ponto por partida. O resultado complementa a \autoref{sec:res_decil}: a
+partir de cerca de um terço da partida, o modelo supera o Elo por reconhecer, com
+base no que ocorre em quadra, a maior parte das vitórias que o histórico dos
+jogadores não antecipa.

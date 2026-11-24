@@ -337,7 +337,7 @@ apenas do melhor aproveitamento do placar e em que momento do jogo ele surge.
 \section{Análises complementares}
 \label{sec:complementares}
 
-Após o teste, foram realizadas quatro análises complementares, de caráter
+Após o teste, foram realizadas cinco análises complementares, de caráter
 exploratório. Elas não alteram o modelo avaliado nem o critério da H1, e os
 resultados obtidos no teste devem ser lidos como descritivos, pois o conjunto já
 havia sido utilizado.
@@ -384,3 +384,12 @@ a vitória de quem está à frente no placar, comparando primeiro os sets, depoi
 games do set em andamento e, por fim, os pontos do game. Quando o placar está
 rigorosamente empatado, a previsão é um sorteio, e a acurácia considerada é a
 esperada, de 0,5.
+
+A quinta organiza os acertos do modelo escolhido em matrizes de confusão. Como o
+modelo é simétrico entre os jogadores, classes definidas pela vitória do jogador 1
+ou do jogador 2 seriam arbitrárias. Adotam-se, por isso, classes definidas pelo
+Elo antes do primeiro ponto: vitória do favorito, o jogador com maior
+probabilidade de vencer segundo o Elo, ou vitória do azarão. Essa informação não é
+utilizada pelo modelo. Cada partida do teste contribui com uma única previsão,
+tomada no ponto em que 25\%, 50\% ou 75\% dos seus pontos já foram disputados, e o
+vencedor previsto é o jogador com probabilidade de vitória superior a 0,5.
