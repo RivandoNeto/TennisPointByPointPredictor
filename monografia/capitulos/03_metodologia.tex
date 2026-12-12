@@ -111,6 +111,17 @@ apenas sobre os pontos apertados (\textit{break points}, \textit{tiebreak} e
 40-40 em diante). Além das 33 variáveis, os modelos de aprendizado recebem o
 logit da probabilidade do modelo de Markov (\autoref{sec:modelos}).
 
+As famílias correspondem a fatores que a literatura associa à probabilidade de
+vencer um ponto. A taxa de pontos vencidos no saque é o parâmetro dos modelos de
+Markov e das combinações de estatísticas de \citeonline{barnett2005}
+(Seções~\ref{sec:fund_markov} e~\ref{sec:fund_inmatch}). O momentum e a pressão correspondem aos dois
+desvios da hipótese i.i.d. medidos por \citeonline{klaassen2001}: a dependência
+entre pontos consecutivos e o desempenho do sacador nos pontos importantes. A
+fadiga e o ritmo não têm correspondente direto nos trabalhos revisados; foram
+incluídos como hipóteses deste trabalho e medidos pelos indicadores que a
+notação do MCP permite calcular ponto a ponto, como o tamanho do rali e os erros
+na rede.
+
 \begin{table}[htb]
   \centering
   \caption{Variáveis preditoras}
@@ -225,7 +236,7 @@ do MCP, usa-se o rating de imediatamente antes dela. O Elo incorpora a identidad
 jogadores e, portanto, não parte de 50\%: no desenho deste trabalho ele não entra no modelo e serve
 como referência fixa ao longo da partida.
 
-\subsection{Regressão logística começando em 50\%}
+\subsection{Regressão logística simétrica entre os jogadores}
 
 O terceiro é uma regressão logística sobre as 33 variáveis, que recebe também o
 logit do Markov como entrada. Assim, o modelo parte da informação contida no placar, e a
@@ -258,7 +269,7 @@ Para separar o ganho das variáveis do jogo do ganho de apenas ajustar a escala 
 Markov, também é avaliado um Markov recalibrado: a mesma regressão, mas tendo o
 logit do Markov como única entrada.
 
-\subsection{\textit{Gradient boosting} começando em 50\%}
+\subsection{\textit{Gradient boosting} simétrico entre os jogadores}
 
 O \textit{gradient boosting} \cite{friedman2001} soma árvores de decisão pequenas,
 cada uma corrigindo o erro das anteriores, e captura interações entre as variáveis

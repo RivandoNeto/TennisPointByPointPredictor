@@ -1,8 +1,9 @@
 \chapter{Conclusão}
 \label{cap:conclusao}
 
-Este trabalho construiu um modelo que estima, a cada ponto, a chance de vitória
-numa partida de tênis profissional começando de 50\%, sem saber quem está jogando.
+Este trabalho construiu um modelo que estima, a cada ponto, a probabilidade de
+vitória em uma partida de tênis profissional a partir de 50\%, sem informação
+prévia sobre os jogadores.
 Para isso, a notação do Match Charting Project foi decodificada e validada em mais
 de 3 mil partidas do circuito masculino, as variáveis do jogo foram construídas sem
 vazamento de informação futura, e os modelos foram treinados de forma simétrica
@@ -47,10 +48,11 @@ conhece o histórico dos jogadores, depois de cerca de um terço da partida, tan
 
 Alguns achados metodológicos têm alcance além deste trabalho. A coluna de pontos do MCP é
 anotada na ótica de quem saca, e lê-la na ótica do jogador 1 comprometeria todas as
-variáveis sem gerar erro aparente. Rotular o vencedor pela contagem de sets
-deixa passar abandonos, que só aparecem exigindo que o último ponto seja
-\textit{match point}. E treinar contando pontos, quando a avaliação é por partida,
-produz subconfiança, porque as partidas longas e equilibradas dominam o ajuste.
+variáveis sem gerar erro aparente. A rotulagem do vencedor pela contagem de sets
+não detecta abandonos, que só são identificados ao exigir que o último ponto seja
+\textit{match point}. Por fim, atribuir o mesmo peso a cada ponto no ajuste,
+quando a avaliação é feita por partida, produz subconfiança, porque as partidas
+longas e equilibradas dominam o ajuste.
 
 \section{Limitações}
 \label{sec:limitacoes}
