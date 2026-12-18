@@ -5,7 +5,8 @@ Este capítulo descreve as bases de dados, a construção das variáveis, os mod
 e a forma de avaliação. Todo o processamento foi feito em Python, com
 \textit{pandas} e \textit{scikit-learn} \cite{pedregosa2011}, em um computador
 pessoal. O código, os testes automatizados e os relatórios de cada etapa estão
-versionados em um repositório Git.
+versionados em um repositório Git público, disponível em
+\url{https://github.com/RivandoNeto/tcc2}.
 
 \section{Bases de dados}
 \label{sec:bases}
@@ -19,6 +20,57 @@ profundidade da bola e a forma como o ponto terminou. O recorte usado é o
 circuito masculino de janeiro de 2020 a maio de 2026: 3.337 partidas e 547.478
 pontos no arquivo bruto.
 
+A \autoref{tab:amostra_mcp} mostra um trecho desse arquivo. Cada linha é um
+ponto: \texttt{Pt} é o número do ponto na partida; \texttt{Set1}, \texttt{Set2},
+\texttt{Gm1} e \texttt{Gm2}, os sets e os games de cada jogador antes do ponto;
+\texttt{Pts}, o placar do game; \texttt{Gm\#}, o número do game na partida;
+\texttt{TbSet}, se o set tem \textit{tiebreak}; \texttt{Svr}, quem saca;
+\texttt{1st} e \texttt{2nd}, a notação do primeiro e do segundo saque, este
+preenchido só quando o primeiro é falta; e \texttt{PtWinner}, o vencedor do ponto.
+
+\begin{table}[htb]
+  \centering
+  \caption{Trecho do arquivo de pontos do MCP: final de Roland Garros de 2025,
+  Sinner (jogador 1) x Alcaraz (jogador 2), nono game do quarto set}
+  \label{tab:amostra_mcp}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{rccccccccllc}
+    \toprule
+    \texttt{Pt} & \texttt{Set1} & \texttt{Set2} & \texttt{Gm1} & \texttt{Gm2} &
+    \texttt{Pts} & \texttt{Gm\#} & \texttt{TbSet} & \texttt{Svr} & \texttt{1st} &
+    \texttt{2nd} & \texttt{PtWinner} \\
+    \midrule
+    261 & 2 & 1 & 5 & 3 & 0-0   & 42 & True & 2 & \texttt{4f29b21f3s2n\#}      &                           & 1 \\
+    262 & 2 & 1 & 5 & 3 & 0-15  & 42 & True & 2 & \texttt{6n}                  & \texttt{4w}               & 1 \\
+    263 & 2 & 1 & 5 & 3 & 0-30  & 42 & True & 2 & \texttt{5d}                  & \texttt{6b18f2b3b1f2f3d@} & 1 \\
+    264 & 2 & 1 & 5 & 3 & 0-40  & 42 & True & 2 & \texttt{4b38b2b1f1f1f1f2d\#} &                           & 2 \\
+    265 & 2 & 1 & 5 & 3 & 15-40 & 42 & True & 2 & \texttt{4x}                  & \texttt{5b3d@}            & 2 \\
+    266 & 2 & 1 & 5 & 3 & 30-40 & 42 & True & 2 & \texttt{4b29f2f1f2f2n@}      &                           & 2 \\
+    267 & 2 & 1 & 5 & 3 & 40-40 & 42 & True & 2 & \texttt{4*}                  &                           & 2 \\
+    268 & 2 & 1 & 5 & 3 & AD-40 & 42 & True & 2 & \texttt{6f18f3*}             &                           & 2 \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize Fonte: elaborada pelo autor a partir do MCP. Foram
+  omitidas a coluna com o identificador da partida e a de observações, vazia
+  nesse trecho.
+\end{table}
+
+Na notação, o primeiro dígito indica a direção do saque (4 aberto, 5 no corpo,
+6 no centro); as letras seguintes são os golpes (\texttt{f} para
+\textit{forehand}, \texttt{b} para \textit{backhand}, \texttt{s} para
+\textit{backhand} cortado, entre outros), acompanhados de dígitos que indicam a
+direção e a profundidade da bola; o último símbolo registra o desfecho
+(\texttt{*} para \textit{winner}, \texttt{@} para erro não forçado e \texttt{\#}
+para erro forçado), precedido, nos erros, do local onde a bola parou
+(\texttt{n} na rede, \texttt{w} fora pela lateral, \texttt{d} fora pelo fundo,
+\texttt{x} pelos dois). No ponto 262, por exemplo, o primeiro saque parou na rede
+(\texttt{6n}) e o segundo saiu pela lateral (\texttt{4w}): uma dupla falta. No
+ponto 264, Alcaraz salvou o primeiro de três \textit{match points} em um rali de
+oito golpes, encerrado por um erro forçado de Sinner com a bola longa
+(\texttt{d\#}); no 267, \texttt{4*} é um saque aberto não devolvido, isto é, um
+\textit{ace}.
+
 Antes da limpeza, foi realizado um diagnóstico para quantificar os problemas da
 base, que apresentou menos inconsistências do que o esperado. Uma única partida foi
 descartada, porque a linha dela no arquivo de metadados tinha 13 campos em vez de
@@ -29,7 +81,9 @@ leitura passa por uma ordenação explícita dentro de cada partida.
 O achado mais relevante desta fase refere-se ao placar. A coluna de pontos do
 game é anotada na ótica de quem saca, e não do jogador 1. Lida como se fosse do
 jogador 1, o placar divergia do vencedor do ponto em 41,82\% dos casos; com a
-correção, a divergência caiu para 0,02\%. Trata-se de um erro silencioso, que não interrompe o
+correção, a divergência caiu para 0,02\%. Na \autoref{tab:amostra_mcp}, quem saca
+é Alcaraz, de modo que o 0-15 do ponto 262 significa 0 para ele e 15 para Sinner.
+Trata-se de um erro silencioso, que não interrompe o
 processamento, mas comprometeria todas as variáveis derivadas do placar.
 
 Duas limitações da base devem ser registradas. A primeira é o ruído da anotação
@@ -159,6 +213,54 @@ longas para reduzir o ruído de eventos pouco frequentes, como os erros na rede.
 Os dois valores foram fixados na construção das variáveis, sem ajuste aos dados,
 e a sensibilidade dos resultados a essa escolha é avaliada na
 \autoref{sec:res_janelas}.
+
+As variáveis de placar vêm diretamente das colunas \texttt{Set1}, \texttt{Set2},
+\texttt{Gm1}, \texttt{Gm2} e \texttt{Pts}, esta convertida para a ótica de cada
+jogador. Os pontos do game (0, 15, 30, 40 e vantagem) são codificados de 0 a 4 e,
+no \textit{tiebreak}, usa-se a própria contagem. O jogador que recebe tem
+\textit{break point} quando está a um ponto de vencer o game; há \textit{set
+point} quando vencer o game encerra o set, com seis games e dois de vantagem ou no
+\textit{tiebreak}; e \textit{match point} quando esse set dá ao jogador o número
+de sets exigido pelo formato. O número do ponto vem da coluna \texttt{Pt}, e o
+formato, dos metadados da partida.
+
+Cada variável do jogo é a média de um indicador $v_i$, extraído da notação de
+cada ponto $i$ (\autoref{tab:calculo}), sobre pontos anteriores da mesma
+partida:
+\begin{equation}
+  x_k = \frac{1}{|J_k|}\sum_{i \in J_k} v_i,
+\end{equation}
+em que $J_k$ reúne os pontos de $k-w$ a $k-1$, na janela de $w$ pontos, ou de 1 a
+$k-1$, na acumulada. Nas taxas de saque, $J_k$ fica restrito aos pontos em que o
+jogador sacou e, na pressão, aos pontos apertados. No início da partida a janela
+usa os pontos disponíveis e, quando $J_k$ é vazio, a variável fica indefinida.
+
+\begin{table}[htb]
+  \centering
+  \caption{Cálculo das variáveis do jogo a partir da notação do MCP}
+  \label{tab:calculo}
+  \small
+  \begin{tabular}{p{4.3cm}>{\raggedright\arraybackslash}p{7.3cm}p{2.6cm}}
+    \toprule
+    Variável & Indicador $v_i$ do ponto $i$ & Pontos usados \\
+    \midrule
+    Momentum & 1 se o jogador 1 venceu o ponto & últimos 20 \\
+    Tamanho médio do rali & número de golpes: o saque mais os códigos de golpe da
+      notação; 0 na dupla falta & últimos 30 \\
+    Ralis longos & 1 se o rali teve mais de cinco golpes & últimos 30 \\
+    Erros na rede do jogador $j$ & 1 se o ponto terminou em erro (\texttt{@} ou
+      \texttt{\#}) com a bola na rede (\texttt{n}) e $j$ perdeu o ponto & últimos 30 \\
+    Primeiro saque dentro & 1 se não houve segundo saque (\texttt{2nd} vazio) & saques de $j$ \\
+    \textit{Aces} & 1 se o saque válido encerrou o ponto como \textit{winner}
+      (rali de um golpe terminado em \texttt{*}) & saques de $j$ \\
+    Duplas faltas & 1 se o segundo saque também foi falta & saques de $j$ \\
+    Pontos vencidos no saque & 1 se o sacador $j$ venceu o ponto & saques de $j$ \\
+    Pressão & 1 se o jogador 1 venceu o ponto & pontos apertados \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize Fonte: elaborada pelo autor. Nas linhas do saque,
+  $j$ é o jogador 1 ou o 2, e cada taxa é acumulada desde o início da partida.
+\end{table}
 
 O requisito metodológico central na construção das variáveis foi evitar o
 vazamento de dados (\textit{data leakage}), garantindo que cada variável utilize

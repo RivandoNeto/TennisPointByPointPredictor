@@ -140,6 +140,33 @@ dificilmente produz probabilidades próximas de 0 ou de 1, enquanto a regressão
 alcança por meio do termo linear do logit do Markov. A análise é descritiva, realizada após o teste, e
 não alterou o modelo avaliado.
 
+A \autoref{fig:partidas} ilustra a evolução da previsão em partidas individuais,
+com as quatro finais de Grand Slam de 2025, todas do conjunto de teste. As curvas
+mostram, ponto a ponto, a probabilidade de vitória atribuída ao campeão, e as
+linhas verticais pontilhadas marcam o fim de cada set. Nas finais do Australian
+Open e do US Open, o \textit{boosting} aponta o campeão como favorito durante
+quase toda a partida e se afasta mais de 0,5 do que o Markov em mais de 95\% dos
+pontos, o que é coerente com o ganho concentrado no meio da partida
+(\autoref{tab:teste_decil}). Em Wimbledon, Sinner chegou a 4-2 no primeiro set,
+quando o modelo lhe atribuía 0,81, e perdeu o set; a probabilidade dele fica
+abaixo de 0,5 durante o segundo set e só se firma acima disso no fim do terceiro.
+Em Roland Garros, a probabilidade de Alcaraz chega a 0,02 quando
+Sinner tem três \textit{match points}, no ponto 264 da
+\autoref{tab:amostra_mcp}; Alcaraz salvou os três e venceu em cinco sets. O
+exemplo mostra que uma probabilidade baixa não equivale a uma certeza: em um modelo
+calibrado, eventos com 2\% de probabilidade ocorrem, em média, uma vez a cada 50
+casos. Os exemplos são ilustrativos e não entram em nenhuma das métricas
+apresentadas.
+
+\begin{figure}[htb]
+  \centering
+  \caption{Probabilidade de vitória do campeão ao longo das quatro finais de
+  Grand Slam de 2025, conjunto de teste}
+  \label{fig:partidas}
+  \includegraphics[width=\textwidth]{pos_partidas.pdf}
+  \par\smallskip\footnotesize Fonte: elaborada pelo autor.
+\end{figure}
+
 \section{Escolha do modelo na validação}
 \label{sec:res_validacao}
 
