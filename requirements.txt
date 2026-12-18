@@ -1,0 +1,10 @@
+# Python 3.12. Versões exatas usadas nos resultados da monografia.
+numpy==2.5.3
+pandas==3.0.5
+pyarrow==25.0.1
+scipy==1.18.1
+scikit-learn==1.9.0
+matplotlib==3.11.1
+shap==0.54.1
+# só para src/relatorio_andamento.py
+fpdf2==2.8.9
